@@ -1,0 +1,784 @@
+// Raja Ping Pong in 3D (Three.js from shared/vendor): a sports hall with a blue table, its net and
+// surrounds, the ball (its print turns with its spin, its trail coloured by the spin: orange
+// topspin, cyan backspin, violet sidespin), its shadow on the table or the floor, a ring that
+// closes on the ball where you should hit it, your bat, and the bot: a little player who shuffles
+// across, swings, cheers and sulks. The game (js/main.js) feeds it the engine's state each frame.
+import * as THREE from '../../shared/vendor/three.module.min.js';
+import { TABLE, NET, BALL_R, HIT_Z } from './physics.js';
+
+const BALL_SCALE = 1.35; // drawn a little bigger than life, to be seen on a phone
+export const SPIN_COLOURS = { top: '#ff9100', back: '#18d8ff', side: '#d05cff', flat: '#ffffff' };
+
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return [c, c.getContext('2d')];
+}
+function texture(c, repeat = false) {
+  const t = new THREE.CanvasTexture(c);
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+// ---------- the hall ----------
+
+/** The table's top: ITTF blue with the white edge lines and the centre line. */
+function tableTexture() {
+  const W = 512, H = 920; // 1.525 × 2.74
+  const [c, g] = canvas(W, H);
+  const grad = g.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#1f4f95');
+  grad.addColorStop(1, '#1a4688');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  // A faint sheen and specks, so it doesn't look like plastic.
+  for (let i = 0; i < 2500; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+    g.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
+  }
+  const line = Math.round((0.02 / 1.525) * W);
+  g.fillStyle = '#f4f6fb';
+  g.fillRect(0, 0, W, line);
+  g.fillRect(0, H - line, W, line);
+  g.fillRect(0, 0, line, H);
+  g.fillRect(W - line, 0, line, H);
+  g.fillRect(W / 2 - 2, 0, 4, H);
+  return texture(c);
+}
+
+/** The court: red-brown sports flooring with a little texture, dark grey beyond. */
+function floorTexture() {
+  const [c, g] = canvas(512, 512);
+  g.fillStyle = '#7a2f24';
+  g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 5000; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,220,200,0.04)' : 'rgba(0,0,0,0.07)';
+    g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  const t = texture(c, true);
+  t.repeat.set(4, 6);
+  return t;
+}
+
+/** A surround panel: navy with the game's name (and Arked Warga's) along it. */
+function surroundTexture(text) {
+  const [c, g] = canvas(1024, 128);
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, '#1b2a5c');
+  grad.addColorStop(1, '#10183a');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 1024, 128);
+  g.fillStyle = '#ffd54f';
+  g.fillRect(0, 0, 1024, 6);
+  g.font = '800 64px Lexend, system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  g.fillText(text, 512, 70);
+  return texture(c);
+}
+
+/** The hall's far wall: dark, with a band of light and a banner. */
+function wallTexture() {
+  const [c, g] = canvas(1024, 512);
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, '#0b1020');
+  grad.addColorStop(0.55, '#1c2546');
+  grad.addColorStop(1, '#2b2340');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 1024, 512);
+  // Rows of seats in the dark, with a few people.
+  for (let row = 0; row < 7; row++) {
+    const y = 250 + row * 30;
+    for (let x = 10 + (row % 2) * 12; x < 1024; x += 24) {
+      g.fillStyle = `rgba(${90 + row * 8}, ${60 + row * 5}, ${110 + row * 6}, 0.55)`;
+      g.fillRect(x, y, 18, 16);
+      if (Math.random() < 0.35) {
+        g.fillStyle = ['#e0a46a', '#7b4f2e', '#c98a5a', '#3a2a22'][Math.floor(Math.random() * 4)];
+        g.beginPath();
+        g.arc(x + 9, y - 6, 6, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = ['#e53935', '#1e88e5', '#fdd835', '#43a047', '#8e24aa', '#f5f5f5'][Math.floor(Math.random() * 6)];
+        g.fillRect(x + 2, y + 1, 14, 12);
+      }
+    }
+  }
+  g.fillStyle = 'rgba(255, 213, 79, 0.9)';
+  g.fillRect(312, 120, 400, 70);
+  g.font = '800 44px Lexend, system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#1b1035';
+  g.fillText('RAJA PING PONG', 512, 157);
+  return texture(c);
+}
+
+/** The ball: white with a printed band and star, so you can see it spin. */
+function ballTexture() {
+  const [c, g] = canvas(256, 128);
+  g.fillStyle = '#fbfbf7';
+  g.fillRect(0, 0, 256, 128);
+  g.fillStyle = '#ff7a00';
+  g.fillRect(0, 58, 256, 12);
+  g.fillStyle = '#1b1b1b';
+  g.font = '700 30px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('★', 64, 36);
+  g.fillText('★', 192, 92);
+  return texture(c);
+}
+
+function environment(renderer) {
+  const room = new THREE.Scene();
+  const [c, g] = canvas(16, 256);
+  const sky = g.createLinearGradient(0, 0, 0, 256);
+  sky.addColorStop(0, '#ffffff');
+  sky.addColorStop(0.45, '#8a94b8');
+  sky.addColorStop(1, '#2a2030');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 16, 256);
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ map: texture(c), side: THREE.BackSide })));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(room, 0.04).texture;
+  pmrem.dispose();
+  return env;
+}
+
+function makeTable() {
+  const group = new THREE.Group();
+  const top = new THREE.MeshStandardMaterial({ map: tableTexture(), roughness: 0.42, metalness: 0 });
+  const edge = new THREE.MeshStandardMaterial({ color: 0x173a70, roughness: 0.5 });
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(TABLE.W * 2, TABLE.thick, TABLE.L * 2), [edge, edge, top, edge, edge, edge]);
+  slab.position.y = TABLE.Y - TABLE.thick / 2;
+  slab.receiveShadow = true;
+  slab.castShadow = true;
+  group.add(slab);
+  // Undercarriage: a dark apron and four legs on wheels.
+  const metal = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.45, metalness: 0.6 });
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(TABLE.W * 2 - 0.12, 0.06, TABLE.L * 2 - 0.12), metal);
+  apron.position.y = TABLE.Y - TABLE.thick - 0.03;
+  group.add(apron);
+  const legGeo = new THREE.BoxGeometry(0.05, TABLE.Y - TABLE.thick - 0.06, 0.05);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const leg = new THREE.Mesh(legGeo, metal);
+    leg.position.set(sx * (TABLE.W - 0.12), (TABLE.Y - TABLE.thick - 0.06) / 2, sz * (TABLE.L - 0.25));
+    leg.castShadow = true;
+    group.add(leg);
+  }
+  for (const sz of [-1, 1]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(TABLE.W * 2 - 0.24, 0.04, 0.04), metal);
+    bar.position.set(0, 0.18, sz * (TABLE.L - 0.25));
+    group.add(bar);
+  }
+  // The net: posts, a see-through mesh and the white tape along the top.
+  const [nc, ng] = canvas(256, 32);
+  ng.clearRect(0, 0, 256, 32);
+  ng.strokeStyle = 'rgba(20, 24, 36, 0.85)';
+  ng.lineWidth = 1;
+  for (let x = 0; x <= 256; x += 4) { ng.beginPath(); ng.moveTo(x + 0.5, 0); ng.lineTo(x + 0.5, 32); ng.stroke(); }
+  for (let y = 0; y <= 32; y += 4) { ng.beginPath(); ng.moveTo(0, y + 0.5); ng.lineTo(256, y + 0.5); ng.stroke(); }
+  const netTex = texture(nc, true);
+  netTex.repeat.set(4, 1);
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(NET.half * 2, NET.top - TABLE.Y - 0.012),
+    new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  net.position.set(0, (TABLE.Y + NET.top - 0.012) / 2, 0);
+  group.add(net);
+  const tape = new THREE.Mesh(new THREE.BoxGeometry(NET.half * 2, 0.014, 0.006), new THREE.MeshStandardMaterial({ color: 0xf6f6f6, roughness: 0.6 }));
+  tape.position.set(0, NET.top - 0.007, 0);
+  group.add(tape);
+  for (const sx of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, NET.top - TABLE.Y + 0.01, 10), metal);
+    post.position.set(sx * NET.half, (TABLE.Y + NET.top) / 2, 0);
+    group.add(post);
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.06), metal);
+    clamp.position.set(sx * (TABLE.W + 0.02), TABLE.Y - 0.005, 0);
+    group.add(clamp);
+  }
+  return group;
+}
+
+function makeHall() {
+  const group = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 14), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.85 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  group.add(floor);
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x22252c, roughness: 0.9 }));
+  outer.rotation.x = -Math.PI / 2;
+  outer.position.y = -0.002;
+  group.add(outer);
+  // Surrounds round the court (not behind the camera).
+  const panelMat = [surroundTexture('RAJA PING PONG'), surroundTexture('ARKED WARGA')].map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.6 }));
+  const backMat = new THREE.MeshStandardMaterial({ color: 0x0d1430, roughness: 0.7 });
+  const panel = (x, z, rotY, k) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.72, 0.04), [backMat, backMat, backMat, backMat, panelMat[k % 2], backMat]);
+    m.position.set(x, 0.36, z);
+    m.rotation.y = rotY;
+    m.castShadow = true;
+    group.add(m);
+  };
+  for (let i = 0; i < 4; i++) panel(-3.3 + i * 2.2, -7, 0, i);
+  for (let i = 0; i < 4; i++) { panel(-4.5, -5.9 + i * 2.2, Math.PI / 2, i + 1); panel(4.5, -5.9 + i * 2.2, -Math.PI / 2, i); }
+  // The far wall, side walls and lights overhead.
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), new THREE.MeshBasicMaterial({ map: wallTexture() }));
+  wall.position.set(0, 4, -10);
+  group.add(wall);
+  const sideMat = new THREE.MeshBasicMaterial({ color: 0x141a30 });
+  for (const sx of [-1, 1]) {
+    const side = new THREE.Mesh(new THREE.PlaneGeometry(22, 8), sideMat);
+    side.rotation.y = -sx * Math.PI / 2;
+    side.position.set(sx * 8, 4, -1);
+    group.add(side);
+  }
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff6de });
+  for (const z of [-3, 0, 3]) for (const x of [-1.2, 1.2]) {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.3), lampMat);
+    lamp.position.set(x, 6.5, z);
+    group.add(lamp);
+  }
+  return group;
+}
+
+// ---------- bats and the bot ----------
+
+/** A bat: a wooden blade, red rubber on one face and black on the other, and a flared handle. */
+function makeBat(def) {
+  const group = new THREE.Group();
+  const shape = new THREE.Shape();
+  shape.absellipse(0, 0, 0.076, 0.08, 0, Math.PI * 2, false, 0);
+  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.006, bevelEnabled: false, curveSegments: 28 }),
+    new THREE.MeshStandardMaterial({ color: def.blade, roughness: 0.6 }));
+  blade.position.z = -0.003;
+  group.add(blade);
+  const face = new THREE.ShapeGeometry(shape, 28);
+  const red = new THREE.Mesh(face, new THREE.MeshStandardMaterial({ color: 0xc62828, roughness: 0.55 }));
+  red.position.z = 0.0045;
+  const black = new THREE.Mesh(face, new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.55, side: THREE.BackSide }));
+  black.position.z = -0.0045;
+  group.add(red, black);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.1, 10), new THREE.MeshStandardMaterial({ color: def.handle, roughness: 0.5 }));
+  handle.scale.z = 0.7;
+  handle.position.y = -0.125;
+  group.add(handle);
+  for (const m of group.children) m.castShadow = true;
+  group.userData = {
+    setDef(d) {
+      blade.material.color.set(d.blade);
+      handle.material.color.set(d.handle);
+    },
+  };
+  return group;
+}
+
+function limb(r, len, mat) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.9, len, 10).translate(0, -len / 2, 0), mat);
+  m.castShadow = true;
+  return m;
+}
+
+/** The bot: a small stylised player in their colours, facing the camera (+z). */
+function makeBot() {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const mats = {
+    shirt: new THREE.MeshStandardMaterial({ color: 0x43a047, roughness: 0.7 }),
+    shorts: new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.8 }),
+    skin: new THREE.MeshStandardMaterial({ color: 0xc68e5a, roughness: 0.7 }),
+    hair: new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.8 }),
+    shoe: new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.6 }),
+    extra: new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.35, metalness: 0.5 }),
+    eye: new THREE.MeshBasicMaterial({ color: 0x111111 }),
+  };
+  const legs = [-1, 1].map((s) => {
+    const hip = new THREE.Group();
+    hip.position.set(s * 0.09, 0.82, 0);
+    const thigh = limb(0.065, 0.4, mats.shorts);
+    const shin = limb(0.05, 0.42, mats.skin);
+    shin.position.y = -0.4;
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.2), mats.shoe);
+    shoe.position.set(0, -0.83, 0.04);
+    hip.add(thigh, shin, shoe);
+    body.add(hip);
+    return hip;
+  });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.32, 6, 14), mats.shirt);
+  torso.position.y = 1.08;
+  torso.scale.z = 0.72;
+  torso.castShadow = true;
+  body.add(torso);
+  const head = new THREE.Group();
+  head.position.y = 1.52;
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 16), mats.skin);
+  skull.castShadow = true;
+  head.add(skull);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mats.eye);
+    eye.position.set(s * 0.042, 0.015, 0.105);
+    head.add(eye);
+  }
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.122, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), mats.hair);
+  hair.rotation.x = -0.25;
+  head.add(hair);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.014, 8, 24), mats.extra);
+  band.rotation.x = Math.PI / 2 - 0.2;
+  band.position.y = 0.035;
+  head.add(band);
+  const tudung = new THREE.Group();
+  const scarf = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.extra);
+  scarf.rotation.x = -0.15;
+  const drape = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.3, 20, 1, true), mats.extra);
+  drape.position.y = -0.16;
+  tudung.add(scarf, drape);
+  head.add(tudung);
+  const songkok = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.118, 0.09, 24), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6 }));
+  songkok.position.y = 0.09;
+  head.add(songkok);
+  const crown = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.105, 0.05, 20, 1, true), mats.extra);
+  crown.add(ring);
+  for (let i = 0; i < 6; i++) {
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 6), mats.extra);
+    const a = (i / 6) * Math.PI * 2;
+    spike.position.set(Math.sin(a) * 0.1, 0.05, Math.cos(a) * 0.1);
+    crown.add(spike);
+  }
+  crown.position.y = 0.14;
+  head.add(crown);
+  const pony = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), mats.hair);
+  pony.position.set(0, 0.02, -0.14);
+  pony.scale.y = 1.6;
+  head.add(pony);
+  body.add(head);
+  // Arms: the bat arm reaches for the bat (stretched to it); the other swings for balance.
+  const shoulderR = new THREE.Group();
+  shoulderR.position.set(-0.2, 1.3, 0); // the bot's right hand is on our left
+  const armR = limb(0.045, 1, mats.skin);
+  shoulderR.add(armR);
+  const shoulderL = new THREE.Group();
+  shoulderL.position.set(0.2, 1.3, 0);
+  const armL = limb(0.045, 0.6, mats.skin);
+  shoulderL.add(armL);
+  shoulderL.rotation.z = 0.35;
+  body.add(shoulderR, shoulderL);
+  const sleeve = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mats.shirt);
+  const sleeveL = sleeve.clone();
+  shoulderR.add(sleeve);
+  shoulderL.add(sleeveL);
+  // A soft shadow under the feet.
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.y = 0.003;
+  root.add(blob);
+  root.userData = {
+    body, head, legs, shoulderR, armR, shoulderL,
+    setLook(look) {
+      mats.shirt.color.set(look.shirt);
+      mats.shorts.color.set(look.shorts);
+      mats.skin.color.set(look.skin);
+      if (look.hair) mats.hair.color.set(look.hair);
+      hair.visible = Boolean(look.hair) && !look.tudung && !look.songkok;
+      pony.visible = Boolean(look.ponytail);
+      band.visible = Boolean(look.band) && !look.crown;
+      tudung.visible = Boolean(look.tudung);
+      songkok.visible = Boolean(look.songkok);
+      crown.visible = Boolean(look.crown);
+      if (look.band) mats.extra.color.set(look.band);
+      if (look.tudung) mats.extra.color.set(look.tudung);
+      if (look.crown) mats.extra.color.set('#ffcf40');
+      mats.extra.metalness = look.crown ? 0.7 : 0;
+      mats.extra.roughness = look.crown ? 0.3 : 0.8;
+    },
+  };
+  return root;
+}
+
+/**
+ * Where the bat is relative to the contact point for a stroke at `phase`: −1 the backswing's end,
+ * 0 the contact, 1 the follow-through. dir is +1 for the player (swinging towards −z), −1 for
+ * the bot. Returns { x, y, z, tilt } (tilt: + opens the face, − closes it).
+ */
+const SWINGS = {
+  topspin: [{ x: 0.1, y: -0.16, z: 0.2, tilt: -0.3 }, { x: 0, y: 0, z: 0, tilt: -0.45 }, { x: -0.22, y: 0.3, z: -0.32, tilt: -0.8 }],
+  loop: [{ x: 0.12, y: -0.26, z: 0.26, tilt: -0.2 }, { x: 0, y: 0, z: 0, tilt: -0.55 }, { x: -0.25, y: 0.45, z: -0.3, tilt: -1 }],
+  smash: [{ x: 0.12, y: 0.25, z: 0.32, tilt: 0.1 }, { x: 0, y: 0, z: 0, tilt: -0.2 }, { x: -0.25, y: -0.2, z: -0.45, tilt: -0.5 }],
+  tolak: [{ x: 0.02, y: 0.05, z: 0.12, tilt: 0.95 }, { x: 0, y: 0, z: 0, tilt: 0.9 }, { x: -0.04, y: -0.02, z: -0.2, tilt: 0.95 }],
+  potong: [{ x: 0.06, y: 0.32, z: 0.15, tilt: 0.7 }, { x: 0, y: 0, z: 0, tilt: 0.85 }, { x: -0.06, y: -0.32, z: -0.25, tilt: 1 }],
+  blok: [{ x: 0, y: 0, z: 0.06, tilt: -0.15 }, { x: 0, y: 0, z: 0, tilt: -0.2 }, { x: 0, y: 0.02, z: -0.1, tilt: -0.25 }],
+};
+function swingPose(stroke, phase) {
+  const k = SWINGS[stroke] ?? SWINGS.blok;
+  const [a, b] = phase < 0 ? [k[1], k[0]] : [k[1], k[2]];
+  const t = Math.min(1, Math.abs(phase));
+  const e = phase < 0 ? t : 1 - (1 - t) ** 2;
+  return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, z: a.z + (b.z - a.z) * e, tilt: a.tilt + (b.tilt - a.tilt) * e };
+}
+
+// ---------- the scene ----------
+
+/**
+ * opts: topInset() / bottomInset(): px of the stage covered by the bar and HUD · onFrame(dt):
+ * called before each frame is drawn, with dt in real seconds.
+ */
+export function createScene(stage, opts) {
+  const { topInset = () => 0, bottomInset = () => 0, onFrame = () => {} } = opts;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.domElement.className = 'rp-canvas';
+  stage.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0d1124);
+  scene.environment = environment(renderer);
+  scene.environmentIntensity = 0.55;
+  scene.fog = new THREE.Fog(0x0d1124, 9, 22);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 60);
+  scene.add(new THREE.HemisphereLight(0xeaf0ff, 0x3a2a24, 0.75));
+  const key = new THREE.DirectionalLight(0xfff3df, 2.3);
+  key.position.set(1.2, 6, 1.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -3, right: 3, top: 4, bottom: -4, near: 1, far: 12 });
+  key.shadow.bias = -0.0008;
+  key.shadow.normalBias = 0.02;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xbcd2ff, 0.6);
+  rim.position.set(-3, 4, -6);
+  scene.add(rim);
+  scene.add(makeHall(), makeTable());
+
+  // The ball, its shadow and its trail.
+  const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * BALL_SCALE, 24, 16),
+    new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.35, emissive: 0x222222 }));
+  ballMesh.castShadow = false;
+  scene.add(ballMesh);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(BALL_R * 1.5, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = 1;
+  scene.add(shadow);
+  const TRAIL = 16;
+  const trailPts = [];
+  const trailGeo = new THREE.BufferGeometry();
+  const trailPos = new Float32Array(TRAIL * 2 * 3), trailCol = new Float32Array(TRAIL * 2 * 4);
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+  trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 4));
+  const idx = [];
+  for (let i = 0; i < TRAIL - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  trailGeo.setIndex(idx);
+  const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  trail.frustumCulled = false;
+  scene.add(trail);
+  const trailColour = new THREE.Color(SPIN_COLOURS.flat);
+
+  // Rings where the ball bounces.
+  const marks = Array.from({ length: 4 }, () => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.045, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.renderOrder = 2;
+    scene.add(m);
+    return { m, t: 1 };
+  });
+  let nextMark = 0;
+
+  // The timing ring: a circle round the contact point that closes on the ball.
+  const [rc, rg] = canvas(128, 128);
+  rg.strokeStyle = '#ffffff';
+  rg.lineWidth = 7;
+  rg.beginPath();
+  rg.arc(64, 64, 56, 0, Math.PI * 2);
+  rg.stroke();
+  const ringMat = new THREE.SpriteMaterial({ map: texture(rc), transparent: true, depthTest: false, depthWrite: false });
+  const ring = new THREE.Sprite(ringMat);
+  ring.renderOrder = 5;
+  ring.visible = false;
+  scene.add(ring);
+  const [dc, dg] = canvas(64, 64);
+  dg.strokeStyle = 'rgba(255,255,255,0.9)';
+  dg.lineWidth = 4;
+  dg.setLineDash([6, 5]);
+  dg.beginPath();
+  dg.arc(32, 32, 26, 0, Math.PI * 2);
+  dg.stroke();
+  const spotMat = new THREE.SpriteMaterial({ map: texture(dc), transparent: true, depthTest: false, depthWrite: false, opacity: 0.7 });
+  const spot = new THREE.Sprite(spotMat);
+  spot.renderOrder = 5;
+  spot.visible = false;
+  scene.add(spot);
+
+  // Bats and the bot.
+  const bats = [makeBat({ blade: '#c99a5d', handle: '#8d5b2c' }), makeBat({ blade: '#c99a5d', handle: '#3e2723' })];
+  scene.add(...bats);
+  const bot = makeBot();
+  bot.position.set(0, 0, -(TABLE.L + 0.75));
+  scene.add(bot);
+
+  // ---------- camera ----------
+  let width = 1, height = 1;
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  const fit = { pos: new THREE.Vector3(0, 1.7, 3.6), look: new THREE.Vector3(0, TABLE.Y, -0.6) };
+  const probe = new THREE.PerspectiveCamera();
+  const v = new THREE.Vector3();
+  const DIR = new THREE.Vector3(0, 0.47, 1).normalize(); // from the table's middle back towards the camera: a player's eye, a little high
+  const outline = [
+    ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.Vector3(sx * TABLE.W, TABLE.Y, sz * TABLE.L))),
+    new THREE.Vector3(0, 1.75, -(TABLE.L + 0.75)), // the bot's head
+    new THREE.Vector3(-0.55, TABLE.Y + 0.05, HIT_Z + 0.15), new THREE.Vector3(0.55, TABLE.Y + 0.05, HIT_Z + 0.15),
+  ];
+  function extent(look, dist) {
+    probe.copy(camera);
+    probe.position.copy(look).addScaledVector(DIR, dist);
+    probe.lookAt(look);
+    probe.updateMatrixWorld();
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of outline) {
+      v.copy(p).project(probe);
+      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+    }
+    return { x0, x1, y0, y1 };
+  }
+  /** Back the camera off along DIR until the table, the bot and your bat fit between the HUD bars. */
+  function fitView() {
+    const yTop = 1 - (2 * Math.max(0, topInset())) / height;
+    const yBot = -1 + (2 * Math.max(0, bottomInset())) / height;
+    const ty = (yTop + yBot) / 2, halfY = ((yTop - yBot) / 2) * 0.97;
+    const look = new THREE.Vector3(0, TABLE.Y, -0.2);
+    let dist = 4;
+    for (let pass = 0; pass < 3; pass++) {
+      let lo = 1.5, hi = 20;
+      for (let k = 0; k < 22; k++) {
+        const mid = (lo + hi) / 2, e = extent(look, mid);
+        if ((e.x1 - e.x0) / 2 < 0.97 && (e.y1 - e.y0) / 2 < halfY) hi = mid; else lo = mid;
+      }
+      dist = hi;
+      const e = extent(look, dist);
+      const cy = (e.y0 + e.y1) / 2;
+      const vt = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const up = new THREE.Vector3().setFromMatrixColumn(probe.matrixWorld, 1);
+      look.addScaledVector(up, (cy - ty) * vt * dist);
+    }
+    fit.look.copy(look);
+    fit.pos.copy(look).addScaledVector(DIR, dist);
+  }
+  let follow = 0, shake = 0;
+  const shakeOff = new THREE.Vector3();
+  function aim(dt) {
+    const want = fit.pos.clone();
+    want.x += follow * 0.18;
+    const k = dt >= 1 ? 1 : 1 - Math.exp(-dt * 4);
+    camPos.lerp(want, k);
+    camLook.lerp(fit.look, k);
+    shake = Math.max(0, shake - dt * 2.5);
+    shakeOff.set((Math.random() - 0.5) * shake * 0.05, (Math.random() - 0.5) * shake * 0.05, 0);
+    camera.position.copy(camPos).add(shakeOff);
+    camera.lookAt(camLook);
+  }
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    width = Math.max(1, r.width);
+    height = Math.max(1, r.height);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.fov = width / height < 0.75 ? 50 : 40;
+    camera.updateProjectionMatrix();
+    fitView();
+    if (!running) { aim(1); draw(); }
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(stage);
+
+  // ---------- state from the game ----------
+  const state = {
+    ball: null, spinKind: 'flat', visible: false,
+    bats: [{ x: 0, y: TABLE.Y + 0.15, z: TABLE.L + 0.3 }, { x: 0, y: TABLE.Y + 0.15, z: -(TABLE.L + 0.3) }],
+    swing: [null, null], // { stroke, phase }
+    timing: null, // { p, k (0 far → 1 at the contact), perfect }
+    botX: 0, mood: 0, moodT: 0,
+  };
+  const spinQ = new THREE.Quaternion(), axis = new THREE.Vector3();
+  let tSince = 0;
+
+  function drawBall(dtGame) {
+    const b = state.ball;
+    ballMesh.visible = shadow.visible = state.visible && !!b;
+    if (!b || !state.visible) { trail.visible = false; return; }
+    ballMesh.position.set(b.p.x, b.p.y, b.p.z);
+    // Its print turns with the spin, slowed right down so the direction reads.
+    const w = Math.hypot(b.w.x, b.w.y, b.w.z);
+    if (w > 1 && dtGame > 0) {
+      axis.set(b.w.x / w, b.w.y / w, b.w.z / w);
+      spinQ.setFromAxisAngle(axis, Math.min(w * 0.08, 40) * dtGame * 2);
+      ballMesh.quaternion.premultiply(spinQ);
+    }
+    // Shadow: on the table under it, or on the floor.
+    const over = Math.abs(b.p.x) <= TABLE.W && Math.abs(b.p.z) <= TABLE.L && b.p.y >= TABLE.Y;
+    const ground = over ? TABLE.Y + 0.002 : 0.003;
+    const h = Math.max(0, b.p.y - ground);
+    shadow.position.set(b.p.x, ground, b.p.z);
+    shadow.scale.setScalar(1 + h * 1.5);
+    shadow.material.opacity = Math.max(0.08, 0.45 - h * 0.35);
+    // Trail.
+    trailPts.unshift(ballMesh.position.clone());
+    if (trailPts.length > TRAIL) trailPts.length = TRAIL;
+    trail.visible = trailPts.length > 2;
+    trailColour.set(SPIN_COLOURS[state.spinKind] ?? SPIN_COLOURS.flat);
+    const camDir = new THREE.Vector3();
+    for (let i = 0; i < TRAIL; i++) {
+      const p = trailPts[Math.min(i, trailPts.length - 1)];
+      const q = trailPts[Math.min(i + 1, trailPts.length - 1)];
+      camDir.subVectors(camera.position, p);
+      const along = new THREE.Vector3().subVectors(p, q);
+      const side = new THREE.Vector3().crossVectors(along, camDir).normalize();
+      const f = 1 - i / TRAIL;
+      const wdt = BALL_R * BALL_SCALE * 0.9 * f;
+      if (!Number.isFinite(side.x) || along.lengthSq() < 1e-8) side.set(0, 0, 0);
+      trailPos.set([p.x + side.x * wdt, p.y + side.y * wdt, p.z + side.z * wdt, p.x - side.x * wdt, p.y - side.y * wdt, p.z - side.z * wdt], i * 6);
+      const a = i < trailPts.length - 1 ? 0.75 * f * f : 0;
+      trailCol.set([trailColour.r, trailColour.g, trailColour.b, a, trailColour.r, trailColour.g, trailColour.b, a], i * 8);
+    }
+    trailGeo.attributes.position.needsUpdate = true;
+    trailGeo.attributes.color.needsUpdate = true;
+  }
+
+  function drawBats() {
+    for (const who of [0, 1]) {
+      const bat = bats[who], at = state.bats[who], sw = state.swing[who];
+      const dir = who === 0 ? 1 : -1;
+      const pose = sw ? swingPose(sw.stroke, sw.phase) : { x: 0, y: 0, z: 0, tilt: -0.2 };
+      bat.position.set(at.x + pose.x * dir, at.y + pose.y, at.z + pose.z * dir);
+      // Face towards the other end; the handle down and a little out, tilted by the stroke.
+      bat.rotation.set(0, who === 0 ? Math.PI : 0, 0);
+      bat.rotateX(-pose.tilt * dir * (who === 0 ? -1 : 1));
+      bat.rotateZ(who === 0 ? -0.5 : 0.5);
+    }
+  }
+
+  function drawBot(dt) {
+    const u = bot.userData;
+    const x = state.botX;
+    bot.position.x += (x - bot.position.x) * Math.min(1, dt * 12);
+    tSince += dt;
+    const moving = Math.abs(x - bot.position.x) > 0.02;
+    // Ready stance: a little bounce; legs shuffle when moving.
+    const bob = Math.sin(tSince * 7) * 0.012;
+    let jump = 0, lean = 0;
+    if (state.mood > 0) jump = Math.max(0, Math.sin(state.moodT * 9)) * 0.12; // cheering
+    if (state.mood < 0) lean = 0.25; // head down
+    state.moodT += dt;
+    u.body.position.y = bob + jump - 0.06;
+    u.head.rotation.x = lean;
+    u.legs[0].rotation.x = moving ? Math.sin(tSince * 18) * 0.35 : 0.12;
+    u.legs[1].rotation.x = moving ? -Math.sin(tSince * 18) * 0.35 : -0.12;
+    u.shoulderL.rotation.z = state.mood > 0 ? 2.6 : 0.35 + Math.sin(tSince * 3) * 0.05;
+    // The bat arm reaches for the bat.
+    const sh = new THREE.Vector3();
+    u.shoulderR.getWorldPosition(sh);
+    const to = new THREE.Vector3().subVectors(bats[1].position, sh);
+    const len = Math.max(0.3, to.length() - 0.1);
+    u.armR.scale.y = len;
+    const down = new THREE.Vector3(0, -1, 0);
+    const q = new THREE.Quaternion().setFromUnitVectors(down, to.normalize());
+    const parentQ = new THREE.Quaternion();
+    u.shoulderR.parent.getWorldQuaternion(parentQ);
+    u.shoulderR.quaternion.copy(parentQ.invert().multiply(q));
+    if (state.mood > 0) u.shoulderR.rotation.z = -2.4;
+  }
+
+  function drawTiming() {
+    const tm = state.timing;
+    ring.visible = spot.visible = !!tm;
+    if (!tm) return;
+    spot.position.set(tm.p.x, tm.p.y, tm.p.z);
+    ring.position.copy(spot.position);
+    const base = BALL_R * BALL_SCALE * 2.6;
+    spot.scale.setScalar(base);
+    ring.scale.setScalar(base * (1 + 5 * (1 - tm.k)));
+    ringMat.color.set(tm.perfect ? '#4ade80' : tm.k > 0.55 ? '#ffd54f' : '#ffffff');
+    ringMat.opacity = 0.35 + 0.6 * tm.k;
+  }
+
+  function drawMarks(dt) {
+    for (const mk of marks) {
+      if (mk.t >= 1) { mk.m.visible = false; continue; }
+      mk.t = Math.min(1, mk.t + dt * 1.6);
+      mk.m.visible = true;
+      mk.m.scale.setScalar(1 + mk.t * 3);
+      mk.m.material.opacity = 0.9 * (1 - mk.t);
+    }
+  }
+
+  function draw() { renderer.render(scene, camera); }
+
+  let running = false, raf = 0, last = 0;
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - (last || now)) / 1000);
+    last = now;
+    const dtGame = onFrame(dt) ?? 0;
+    drawBall(dtGame);
+    drawBats();
+    drawBot(dt);
+    drawTiming();
+    drawMarks(dt);
+    aim(dt);
+    draw();
+  }
+
+  const proj = new THREE.Vector3();
+  return {
+    start() {
+      if (running) return;
+      running = true;
+      last = 0;
+      resize();
+      aim(1);
+      raf = requestAnimationFrame(frame);
+    },
+    stop() {
+      running = false;
+      cancelAnimationFrame(raf);
+    },
+    /** The ball ({ p, w }), what spin it carries ('top' · 'back' · 'side' · 'flat') and whether it shows. */
+    setBall(ball, spinKind, visible = true) {
+      state.ball = ball;
+      state.spinKind = spinKind;
+      state.visible = visible;
+      if (!visible) trailPts.length = 0;
+    },
+    clearTrail() { trailPts.length = 0; },
+    /** Where each bat is ({ x, y, z }) and its swing ({ stroke, phase −1…1 } or null). */
+    setBats(positions, swings) {
+      state.bats[0] = positions[0];
+      state.bats[1] = positions[1];
+      state.swing = swings;
+    },
+    setBatDef(def) { bats[0].userData.setDef(def); },
+    setBot(look) { bot.userData.setLook(look); },
+    setBotX(x) { state.botX = x; },
+    /** +1 cheering, −1 sulking, 0 ready. */
+    setMood(m) { state.mood = m; state.moodT = 0; },
+    setTiming(t) { state.timing = t; },
+    mark(x, z, colour = '#ffffff') {
+      const mk = marks[nextMark++ % marks.length];
+      mk.m.position.set(x, TABLE.Y + 0.003, z);
+      mk.m.material.color.set(colour);
+      mk.t = 0;
+    },
+    follow(x) { follow = x; },
+    shake(amount) { shake = Math.max(shake, amount); },
+    /** A point in the hall, on the stage, in CSS pixels. */
+    screenOf(p) {
+      proj.set(p.x, p.y, p.z).project(camera);
+      return { x: ((proj.x + 1) / 2) * width, y: ((1 - proj.y) / 2) * height };
+    },
+    refit() { fitView(); },
+  };
+}

@@ -1,0 +1,385 @@
+/* Raja Ping Pong. Builds on ../shared/base.css and ../shared/puzzle-page.css (home, settings,
+   result), so it looks like the other games; this file adds the opponent ladder, the bat picker,
+   the 3D stage with its scoreboard, labels, HUD, intro and pause, and the result's stats. */
+
+/* ---------- home ---------- */
+.rp-stats { grid-template-columns: repeat(3, 1fr); }
+.rp-crowned {
+  margin: -6px auto 12px;
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 22%, var(--surface));
+  color: color-mix(in srgb, var(--gold) 40%, var(--ink));
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.rp-crowned[hidden] { display: none; }
+
+.rp-ladder-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px 14px; margin: 0 0 12px; }
+.rp-ladder-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.rp-ladder-head h2 { margin: 0; font-size: 1rem; }
+.rp-ladder-head small { color: var(--ink-2); font-size: 0.75rem; }
+.rp-ladder { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.rp-ladder button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink-2);
+  transition: background 0.2s;
+}
+.rp-ladder button small { font-size: 0.66rem; font-weight: 700; }
+.rp-ladder button[aria-checked='true'] { background: var(--track); color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
+.rp-ladder button.locked .rp-av { filter: grayscale(1) brightness(0.8); opacity: 0.45; }
+.rp-ladder button.locked::after {
+  content: '🔒';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-size: 0.62rem;
+}
+.rp-ladder button.beaten::after {
+  content: '✓';
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--ok);
+}
+/* A bot's little face: their shirt colour and initial. */
+.rp-av {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--shirt) 60%, #fff), var(--shirt) 62%);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.rp-av.big { width: 72px; height: 72px; font-size: 1.9rem; margin: 0 auto 6px; }
+.rp-opp { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--track); }
+.rp-opp-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rp-opp-top strong { font-size: 1.05rem; }
+.rp-style {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--primary-ink);
+  background: var(--primary);
+}
+.rp-opp p { margin: 6px 0 0; font-size: 0.85rem; color: var(--ink-2); }
+.rp-opp .rp-opp-meta { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.rp-opp.locked { opacity: 0.75; }
+
+.rp-bat-row { cursor: pointer; }
+.rp-chev { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.rp-bat-icon {
+  flex: none;
+  position: relative;
+  width: 30px;
+  height: 38px;
+}
+.rp-bat-icon::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #c62828;
+  box-shadow: 0 0 0 2px var(--blade, #c99a5d);
+}
+.rp-bat-icon::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 27px;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px 2px 3px 3px;
+  background: var(--handle, #8d5b2c);
+}
+.rp-format-row { padding: 12px 14px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--track); border-bottom: 1px solid var(--track); }
+.rp-seg { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 12px; background: var(--track); }
+.rp-seg button { border: 0; border-radius: 9px; min-height: 36px; padding: 4px 10px; background: none; color: var(--ink-2); font-weight: 600; font-size: 0.78rem; white-space: nowrap; }
+.rp-seg button[aria-pressed='true'] { background: var(--key); color: var(--primary); box-shadow: var(--shadow); }
+
+/* The bat picker. */
+.rp-bats-dlg { width: min(420px, calc(100vw - 24px)); }
+.rp-bats { display: grid; gap: 8px; margin: 12px 0 4px; max-height: min(56vh, 520px); overflow: auto; }
+.rp-bat-opt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--track);
+  color: var(--ink);
+  text-align: left;
+}
+.rp-bat-opt[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.rp-bat-opt:disabled { opacity: 0.55; }
+.rp-bat-opt .rp-bat-icon { grid-row: span 2; }
+.rp-bat-opt strong { font-size: 0.95rem; }
+.rp-bat-opt small { grid-column: 2; color: var(--ink-2); font-size: 0.75rem; }
+.rp-bat-bars { grid-column: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 2px; }
+.rp-bat-bars span { display: grid; gap: 2px; font-size: 0.62rem; font-weight: 700; color: var(--muted); }
+.rp-bat-bars i { display: block; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--primary) calc(var(--v) * 20%), color-mix(in srgb, var(--ink) 12%, transparent) 0); }
+
+/* ---------- game ---------- */
+/* The hall fills the whole window under the bar (wider than the 520px #app column); the bar,
+   status and HUD float over it. The colours are the hall's, whatever the theme, and the theme's
+   primary stays for highlights (as in Pemadam and 9-Ball). */
+body[data-screen='game'] { background: #0d1124; }
+.screen-game {
+  --bg: #0d1124;
+  --surface: rgba(20, 26, 52, 0.86);
+  --surface-2: #1d2547;
+  --ink: #f2f4ff;
+  --ink-2: #c3c9e8;
+  --muted: #8b93b8;
+  --line: rgba(190, 200, 255, 0.24);
+  --track: #232c52;
+  --key: #2e3866;
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  --accent: color-mix(in srgb, var(--primary) 50%, #fff);
+  color: var(--ink);
+  background: #0d1124;
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+}
+.screen-game .bar { position: relative; z-index: 3; width: 100%; max-width: 520px; margin: 0 auto; padding: 0 16px; gap: 8px; }
+.screen-game .icon-btn { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), var(--shadow); flex: none; }
+.screen-game,
+.screen-game * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* The scoreboard in the bar. */
+.rp-board {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+}
+.rp-side { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 0.78rem; }
+.rp-side b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-side.you { justify-content: flex-start; }
+.rp-side.bot { justify-content: flex-end; }
+.rp-side.you b { color: #8ec5ff; }
+.rp-side.bot b { color: #ff9d8a; }
+.rp-points { display: flex; align-items: baseline; gap: 6px; font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.rp-points em { font-style: normal; color: var(--muted); font-size: 1rem; }
+.rp-points span.bump { animation: rp-bump 0.4s ease-out; }
+@keyframes rp-bump { 40% { scale: 1.45; color: var(--gold); } }
+.rp-serve { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.8); visibility: hidden; }
+.rp-side.serving .rp-serve { visibility: visible; }
+.rp-games { display: flex; gap: 2px; font-style: normal; }
+.rp-games:empty { display: none; }
+.rp-games span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: 0.5; }
+.rp-games span.won { background: var(--gold); opacity: 1; }
+
+.rp-status {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 520px;
+  margin: 8px auto 0;
+  padding: 0 16px;
+  min-height: 1.5em;
+  text-align: center;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+.rp-status[data-tone='good'] { color: #86efac; }
+.rp-status[data-tone='bad'] { color: #fca5a5; }
+.rp-status[data-tone='gold'] { color: var(--gold-2); }
+
+.rp-stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; touch-action: none; }
+.rp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* Shot names and timing that pop up over the hall. */
+.rp-labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.rp-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 14px rgba(0, 0, 0, 0.6);
+  animation: rp-label 1.05s ease-out forwards;
+}
+.rp-label.small { font-size: 0.85rem; letter-spacing: 0.02em; }
+.rp-label.big { font-size: 1.7rem; }
+.rp-label.huge { font-size: 2.3rem; animation-duration: 1.4s; }
+@keyframes rp-label {
+  0% { opacity: 0; scale: 0.6; }
+  15% { opacity: 1; scale: 1.12; }
+  30% { scale: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; translate: -50% calc(-50% - 26px); }
+}
+
+/* Bottom HUD: the rally count and the incoming ball's spin; the swipe guide below them. */
+.rp-hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px);
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.rp-rally, .rp-spin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.rp-rally[hidden], .rp-spin[hidden] { display: none; }
+.rp-rally b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.rp-spin { margin-left: auto; }
+.rp-spin i { width: 10px; height: 10px; border-radius: 50%; background: var(--c, #fff); box-shadow: 0 0 8px var(--c, #fff); }
+.rp-guide {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.rp-guide[hidden] { display: none; }
+.rp-guide span { display: grid; justify-items: center; min-width: 52px; padding: 2px 4px; font-size: 0.62rem; font-weight: 700; color: var(--ink-2); }
+.rp-guide b { font-size: 0.95rem; color: var(--ink); line-height: 1.1; }
+.rp-guide span.on { color: var(--gold-2); }
+.rp-guide span.on b { color: var(--gold-2); }
+body.no-guide .rp-guide { display: none; }
+.rp-c-top { color: #f97316; }
+.rp-c-back { color: #0ea5e9; }
+.rp-c-side { color: #a855f7; }
+
+/* The intro card and the pause. */
+.rp-intro, .rp-pause {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(8, 10, 24, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.rp-intro[hidden], .rp-pause[hidden] { display: none; }
+.rp-intro-card {
+  width: min(360px, 100%);
+  padding: 20px 18px 16px;
+  border-radius: 22px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line), 0 20px 40px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  animation: rise 0.35s both ease-out;
+}
+.rp-intro-vs { margin: 0; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.rp-intro-card h2 { margin: 2px 0 6px; font-size: 1.6rem; }
+.rp-intro-card p { margin: 10px 0 0; color: var(--ink-2); font-size: 0.88rem; }
+.rp-intro-card .rp-intro-tip { padding: 8px 10px; border-radius: 12px; background: var(--track); text-align: left; }
+.rp-intro-card .rp-intro-tip b { color: var(--gold-2); }
+.rp-intro-first { font-weight: 700; color: var(--ink) !important; }
+.rp-intro-card .btn { margin-top: 14px; }
+.rp-pause-title { margin: 0 0 6px; font-size: 1.8rem; font-weight: 800; }
+.rp-pause .btn { min-width: 180px; }
+.rp-pause .btn-ghost { background: rgba(255, 255, 255, 0.92); color: #1b1035; }
+
+/* ---------- result ---------- */
+.puzzle-result .rp-res-opp { margin-top: -6px; font-size: 0.9rem; font-weight: 600; }
+.rp-res-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; margin: 8px 0 0; }
+.rp-res-stats div { background: var(--surface); border-radius: 14px; padding: 10px 6px; text-align: center; box-shadow: var(--shadow); }
+.rp-res-stats dt { font-size: 0.72rem; color: var(--ink-2); }
+.rp-res-stats dd { margin: 2px 0 0; font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.rp-unlocks { display: grid; gap: 8px; margin-top: 12px; }
+.rp-unlocks:empty { display: none; }
+.rp-unlock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gold) 16%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--gold);
+  text-align: left;
+  font-size: 0.88rem;
+  font-weight: 600;
+  animation: rise 0.4s both ease-out;
+}
+.rp-unlock > span:first-child { font-size: 1.4rem; }
+
+@media (max-height: 640px) {
+  .rp-guide span { min-width: 44px; }
+  .rp-hud { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-label, .rp-points span.bump, .rp-intro-card, .rp-unlock { animation: none; }
+}

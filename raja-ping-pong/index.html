@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Raja Ping Pong</title>
+  <meta name="description" content="Raja Ping Pong 3D: lawan tujuh pemain bot dengan gaya berbeza. Topspin, loop, tolak, potong, blok dan smash dengan leretan.">
+  <meta name="theme-color" content="#7b1fa2">
+  <script src="../shared/theme-boot.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../shared/puzzle-page.css">
+  <link rel="stylesheet" href="css/pingpong.css">
+  <!-- modulepreload:start (tools/preload.mjs) -->
+  <link rel="modulepreload" href="js/rules.js">
+  <link rel="modulepreload" href="js/physics.js">
+  <link rel="modulepreload" href="js/ai.js">
+  <link rel="modulepreload" href="js/engine.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="../shared/profile.js">
+  <link rel="modulepreload" href="../shared/shared-store.js">
+  <link rel="modulepreload" href="../shared/profile-options.js">
+  <link rel="modulepreload" href="../shared/select.js">
+  <link rel="modulepreload" href="../shared/uuid.js">
+  <link rel="modulepreload" href="../shared/rng.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/board.js">
+  <link rel="modulepreload" href="../shared/reload.js">
+  <!-- modulepreload:end -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-screen="home">
+  <div id="app">
+    <!-- Laman utama -->
+    <section id="screen-home" class="screen screen-home">
+      <header class="home-head">
+        <!-- Only when opened from Arked Warga (html.from-arked): back to the game hub. -->
+        <button type="button" class="icon-btn" id="btn-hub" aria-label="Kembali ke Arked Warga">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="profile-chip" id="profile-chip">
+          <span class="avatar" id="chip-avatar" aria-hidden="true">?</span>
+          <span class="chip-text">
+            <strong id="chip-name">Tetapkan profil</strong>
+            <small id="chip-meta">Nama, kategori &amp; kampus</small>
+          </span>
+        </button>
+        <div class="head-actions">
+          <button type="button" class="icon-btn" id="btn-help" aria-label="Cara bermain">?</button>
+          <!-- Only inside AppsWarga, unless opened from Arked Warga: leaves the webapp. -->
+          <button type="button" class="icon-btn" id="btn-close-app" aria-label="Tutup permainan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="puzzle-brand">
+        <img src="icon.svg" alt="" width="84" height="84">
+        <h1>Raja Ping Pong</h1>
+        <p>Tewaskan tujuh lawan, setiap seorang dengan gaya sendiri, dan rebut takhta.</p>
+      </div>
+      <p class="rp-crowned" id="rp-crowned" hidden><span aria-hidden="true">👑</span> Anda Raja Ping Pong!</p>
+
+      <dl class="puzzle-home-stats rp-stats">
+        <div><dt>Markah terbaik</dt><dd id="st-best">0</dd></div>
+        <div><dt>Menang</dt><dd id="st-won">0</dd></div>
+        <div><dt>Rali terpanjang</dt><dd id="st-rally">0</dd></div>
+      </dl>
+
+      <!-- The ladder: each bot unlocks once the one before is beaten (js/main.js sets the locks). -->
+      <section class="rp-ladder-card" aria-labelledby="ladder-title">
+        <div class="rp-ladder-head">
+          <h2 id="ladder-title">Pilih Lawan</h2>
+          <small id="ladder-progress">0 / 7 ditewaskan</small>
+        </div>
+        <div class="rp-ladder" id="rp-ladder" role="radiogroup" aria-labelledby="ladder-title">
+          <button type="button" role="radio" data-bot="amin" aria-checked="true"><span class="rp-av" style="--shirt:#43a047">A</span><small>1</small></button>
+          <button type="button" role="radio" data-bot="rosnah" aria-checked="false"><span class="rp-av" style="--shirt:#1e88e5">R</span><small>2</small></button>
+          <button type="button" role="radio" data-bot="danial" aria-checked="false"><span class="rp-av" style="--shirt:#e53935">D</span><small>3</small></button>
+          <button type="button" role="radio" data-bot="kassim" aria-checked="false"><span class="rp-av" style="--shirt:#fbc02d">K</span><small>4</small></button>
+          <button type="button" role="radio" data-bot="meiling" aria-checked="false"><span class="rp-av" style="--shirt:#8e24aa">M</span><small>5</small></button>
+          <button type="button" role="radio" data-bot="arjun" aria-checked="false"><span class="rp-av" style="--shirt:#00897b">A</span><small>6</small></button>
+          <button type="button" role="radio" data-bot="raja" aria-checked="false"><span class="rp-av" style="--shirt:#212121">👑</span><small>7</small></button>
+        </div>
+        <div class="rp-opp" id="rp-opp">
+          <div class="rp-opp-top">
+            <strong id="opp-name">Amin</strong>
+            <span class="rp-style" id="opp-style">Pemula</span>
+          </div>
+          <p id="opp-blurb">Baru belajar. Bola perlahan dan tinggi, kerap tersasar.</p>
+          <p class="rp-opp-meta" id="opp-meta">Menang hingga 100 mata · Ganjaran: bet Getah Lekit</p>
+        </div>
+      </section>
+
+      <div class="puzzle-settings" role="group" aria-label="Tetapan">
+        <button type="button" class="switch-row rp-bat-row" id="set-bat">
+          <span class="rp-bat-icon" id="bat-icon" aria-hidden="true"></span>
+          <span class="switch-text"><strong>Bet</strong><small id="set-bat-hint">Bet Sekolah</small></span>
+          <svg class="rp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="rp-format-row">
+          <div class="switch-text"><strong id="format-label">Format</strong><small id="format-hint">Satu set hingga 11 mata</small></div>
+          <div class="rp-seg" role="group" aria-labelledby="format-label">
+            <button type="button" data-best="1" aria-pressed="true">1 set</button>
+            <button type="button" data-best="3" aria-pressed="false">Terbaik 3</button>
+          </div>
+        </div>
+        <button type="button" class="switch-row" id="set-ring" role="switch" aria-checked="true">
+          <span class="switch-text"><strong>Gelang masa</strong><small id="set-ring-hint">Gelang menunjukkan bila memukul</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="switch-row" id="set-guide" role="switch" aria-checked="true">
+          <span class="switch-text"><strong>Panduan leret</strong><small id="set-guide-hint">Panduan pukulan di bawah skrin</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
+          <span class="switch-text"><strong>Bunyi</strong><small id="set-sound-hint">Kesan bunyi</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-wide" id="btn-play">Main</button>
+      <button type="button" class="btn btn-ghost btn-wide" id="btn-board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Papan Markah
+      </button>
+
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.0. Ketik untuk muat semula permainan.">Versi 1.0</button>
+    </section>
+
+    <!-- Permainan -->
+    <section id="screen-game" class="screen screen-game" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-quit" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <!-- The scoreboard: names, points, games won (dots) and who serves (the ball). -->
+        <div class="rp-board" id="rp-board" aria-live="polite">
+          <div class="rp-side you" id="sb-you"><span class="rp-serve" aria-hidden="true"></span><b id="sb-you-name">Anda</b><i id="sb-you-games" class="rp-games"></i></div>
+          <div class="rp-points"><span id="sb-you-pts">0</span><em>–</em><span id="sb-bot-pts">0</span></div>
+          <div class="rp-side bot" id="sb-bot"><i id="sb-bot-games" class="rp-games"></i><b id="sb-bot-name">Amin</b><span class="rp-serve" aria-hidden="true"></span></div>
+        </div>
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="Jeda">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <p class="rp-status" id="game-status" role="status"></p>
+      <!-- The 3D hall (js/scene.js) under everything; swipes anywhere on it play. -->
+      <div class="rp-stage" id="rp-stage">
+        <div class="rp-labels" id="rp-labels" aria-hidden="true"></div>
+        <div class="rp-hud" id="rp-hud">
+          <span class="rp-rally" id="rp-rally" hidden>Rali <b id="rp-rally-n">0</b></span>
+          <span class="rp-spin" id="rp-spin" hidden><i id="rp-spin-dot"></i><span id="rp-spin-text"></span></span>
+        </div>
+        <div class="rp-guide" id="rp-guide" aria-hidden="true">
+          <span><b>↑</b>Topspin</span><span><b>⇈</b>Loop</span><span><b>↓</b>Tolak</span><span><b>⇊</b>Potong</span><span><b>•</b>Blok</span>
+        </div>
+        <div class="rp-guide rp-guide-serve" id="rp-guide-serve" aria-hidden="true" hidden>
+          <span><b>↑</b>Laju</span><span><b>↓</b>Potong</span><span><b>↔</b>Sisi</span><span><b>•</b>Biasa</span>
+        </div>
+
+        <!-- Before the first serve: who you're up against, and how to beat them. -->
+        <div class="rp-intro" id="rp-intro" hidden>
+          <div class="rp-intro-card">
+            <span class="rp-av big" id="intro-av" style="--shirt:#43a047">A</span>
+            <p class="rp-intro-vs">Lawan anda</p>
+            <h2 id="intro-name">Amin</h2>
+            <span class="rp-style" id="intro-style">Pemula</span>
+            <p id="intro-blurb"></p>
+            <p class="rp-intro-tip"><b>Petua:</b> <span id="intro-tip"></span></p>
+            <p class="rp-intro-first" id="intro-first"></p>
+            <button type="button" class="btn btn-primary btn-wide" id="btn-start">Mula</button>
+          </div>
+        </div>
+
+        <div class="rp-pause" id="rp-pause" hidden>
+          <p class="rp-pause-title">Dijeda</p>
+          <button type="button" class="btn btn-primary" id="btn-resume">Sambung</button>
+          <button type="button" class="btn btn-ghost" id="btn-pause-help">Cara Bermain</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Keputusan -->
+    <section id="screen-result" class="screen screen-result" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="res-home" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="puzzle-result">
+        <img class="res-icon" src="icon.svg" alt="" width="72" height="72">
+        <h2 id="res-title"></h2>
+        <p id="res-detail"></p>
+        <p class="rp-res-opp" id="res-opp"></p>
+        <div class="score" id="res-score"></div>
+        <p id="res-time"></p>
+        <dl class="rp-res-stats" id="res-stats"></dl>
+        <div class="rp-unlocks" id="res-unlocks"></div>
+        <div class="res-submit" id="res-submit" role="status"></div>
+        <div class="puzzle-actions">
+          <button type="button" class="btn btn-primary" id="res-next" hidden>Lawan Seterusnya</button>
+          <button type="button" class="btn btn-primary" id="res-again">Main Lagi</button>
+          <button type="button" class="btn btn-ghost" id="res-board">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Papan Markah
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Papan markah -->
+    <section id="screen-board" class="screen screen-board" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-board-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Papan Markah</span><span class="bar-sub" id="board-sub"></span></div>
+        <button type="button" class="icon-btn" id="btn-board-refresh" aria-label="Muat semula">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="daily" aria-selected="true">Hari Ini</button>
+        <button type="button" role="tab" data-tab="alltime" aria-selected="false">Keseluruhan</button>
+        <button type="button" role="tab" data-tab="campus" aria-selected="false">Kampus</button>
+      </div>
+      <div class="lb-body" id="lb-body" role="tabpanel"></div>
+    </section>
+  </div>
+
+  <!-- Profil -->
+  <dialog id="dlg-profile" class="dialog">
+    <form id="profile-form" method="dialog" novalidate>
+      <h2>Profil Pemain</h2>
+      <p class="muted">Digunakan dalam semua permainan dan papan markah.</p>
+      <label class="field">
+        <span>Nama panggilan</span>
+        <input id="pf-name" name="nickname" maxlength="20" required autocomplete="nickname" placeholder="cth. Siti_FSKM">
+      </label>
+      <label class="field">
+        <span>Kategori</span>
+        <span class="select-wrap"><select id="pf-type" name="user_type" required aria-describedby="pf-type-hint"></select></span>
+        <small class="field-hint" id="pf-type-hint" hidden></small>
+      </label>
+      <label class="field">
+        <span>Kampus</span>
+        <span class="select-wrap"><select id="pf-campus" name="campus" required></select></span>
+      </label>
+      <p class="form-error" id="pf-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pf-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Leaving a match under way -->
+  <dialog id="dlg-leave" class="dialog" aria-labelledby="leave-title">
+    <h2 id="leave-title">Tinggalkan perlawanan?</h2>
+    <p class="muted">Perlawanan ini akan dikira sebagai kalah.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="leave-go">Tinggalkan</button>
+      <button type="button" class="btn btn-primary" id="leave-stay">Teruskan</button>
+    </div>
+  </dialog>
+
+  <!-- Bet: the bats won from the ladder -->
+  <dialog id="dlg-bats" class="dialog rp-bats-dlg" aria-labelledby="bats-title">
+    <h2 id="bats-title">Pilih Bet</h2>
+    <p class="muted">Setiap lawan yang ditewaskan memberi bet baharu. Bet tidak mengubah markah.</p>
+    <div class="rp-bats" id="rp-bats" role="radiogroup" aria-labelledby="bats-title"></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="bats-close">Siap</button>
+    </div>
+  </dialog>
+
+  <!-- Cara bermain -->
+  <dialog id="dlg-help" class="dialog">
+    <h2>Cara Bermain</h2>
+    <ol class="help-list">
+      <li>Bet anda <b>bergerak sendiri</b> ke arah bola. Anda hanya <b>meleret</b> untuk memukul, ketika gelang mengecil ke bola.</li>
+      <li><b>Leret ke atas</b>: Topspin. Leret ke atas dengan <b>laju</b>: Loop. Bola tinggi + leret laju: <b>Smash</b>.</li>
+      <li><b>Leret ke bawah</b>: Tolak (pendek). Leret ke bawah <b>panjang atau laju</b>: Potong. <b>Ketik</b>: Blok.</li>
+      <li>Sudut leretan menghala bola: lurus ke tengah, condong ke sudut meja.</li>
+      <li>Baca putaran bola: jejak <b class="rp-c-top">jingga</b> = pusing atas, <b class="rp-c-back">biru</b> = pusing bawah, <b class="rp-c-side">ungu</b> = pusing sisi.</li>
+      <li>Lawan putaran: bola <b>pusing bawah</b>, guna Loop atau Tolak (Topspin tersangkut di jaring). Bola <b>pusing atas</b>, guna Blok atau Potong (Tolak melambung).</li>
+      <li>Servis: leret ke atas (laju), ke bawah (potong), ke sisi (pusing sisi), atau ketik.</li>
+      <li>Satu set hingga 11 mata (beza 2). Servis bertukar setiap 2 mata. Hanya kemenangan diberi markah.</li>
+      <li>Papan kekunci: W Topspin, E Loop, D Smash, S Tolak, A Potong, Spasi Blok, ← → menghala, P jeda. Servis: W laju, S potong, A/D sisi, Spasi biasa.</li>
+    </ol>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

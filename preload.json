@@ -300,6 +300,31 @@
       "shared/config.js",
       "shared/board.js",
       "shared/reload.js"
+    ],
+    "raja-ping-pong": [
+      "raja-ping-pong/",
+      "shared/base.css",
+      "shared/puzzle-page.css",
+      "raja-ping-pong/css/pingpong.css",
+      "shared/theme-boot.js",
+      "raja-ping-pong/js/main.js",
+      "raja-ping-pong/js/rules.js",
+      "raja-ping-pong/js/physics.js",
+      "raja-ping-pong/js/ai.js",
+      "raja-ping-pong/js/engine.js",
+      "raja-ping-pong/js/sound.js",
+      "shared/appswarga.js",
+      "shared/arked-link.js",
+      "shared/profile.js",
+      "shared/shared-store.js",
+      "shared/profile-options.js",
+      "shared/select.js",
+      "shared/uuid.js",
+      "shared/rng.js",
+      "shared/leaderboard.js",
+      "shared/config.js",
+      "shared/board.js",
+      "shared/reload.js"
     ]
   }
 }

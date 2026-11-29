@@ -18,6 +18,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Congak Matematik (mental arithmetic on a blackboard) | [`congak/`](congak/) | https://nullifye.github.io/warga-games/congak/ |
 | Letup-Letup (falling-stack match-3 with campus birds) | [`letup-letup/`](letup-letup/) | https://nullifye.github.io/warga-games/letup-letup/ |
 | Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
+| Raja Ping Pong (3D table tennis against seven bots) | [`raja-ping-pong/`](raja-ping-pong/) | https://nullifye.github.io/warga-games/raja-ping-pong/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -114,6 +115,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Congak Matematik | 8,000 | 150 |
 | Letup-Letup | 50,000 | 300 |
 | Sudoku | 2,000 | 100 |
+| Raja Ping Pong | 1,500 | 50 |
 
 ## Teka Kata
 
@@ -546,3 +548,61 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   music plays only while a puzzle is on: it stops on Jeda, off screen, on leaving and at the end.
 - Rules in `sudoku/js/rules.js`, the generator in `generator.js` (both unit-tested). `?debug`
   exposes `window.__sd` (it fills cells through the same input as a tap).
+
+## Raja Ping Pong
+
+- Table tennis in 3D against seven bots, each with its own way of playing rather than just more
+  speed (`raja-ping-pong/js/ai.js`): **Amin** (Pemula: slow, high, often off), **Cikgu Rosnah**
+  (Penghadang: blocks everything back, rarely misses), **Danial** (Pemukul: fast flat drives,
+  smashes anything high), **Pak Cik Kassim** (Pemotong: heavy backspin chops from deep, now and
+  then a chop with no spin), **Mei Ling** (Peloop: heavy topspin loops), **Arjun** (Serba Boleh)
+  and **Sang Raja** (Juara: the right stroke for each ball, aims away from you, varies depth and
+  spin). Each is numbers (steadiness, reach across, reaction, power, spin, width, how smart its
+  placement is) and a stroke mix per kind of ball (high, short, backspin, topspin, other).
+- **A ladder**: each bot unlocks when the one before is beaten; beating Sang Raja crowns you
+  ("Anda Raja Ping Pong!"). Each first win also gives a **bat** (`BATS` in `js/rules.js`):
+  trade-offs of speed, spin and control (Getah Lekit, Benteng, Karbon Kilat, Getah Bintil, Kayu
+  Hinoki), with Seimbang Emas and Pedang Raja as prizes for the last two. Bats never change the
+  points a match earns. Progress, bat and settings stay on this device (`raja-ping-pong.*`).
+- **Strokes by swipe**: your bat moves to the ball by itself; you swipe as a ring closes on the
+  ball where you'll take it. Up: **Topspin**; up quickly: **Loop**; up quickly at a high ball:
+  **Smash**; down: **Tolak** (push); down long or quickly: **Potong** (chop); a tap or a sideways
+  swipe: **Blok**. The swipe's angle aims (45° to a corner). Serves: up **Laju** (long, topspin),
+  down **Potong** (short, backspin), sideways **Sisi** (sidespin), a tap **Biasa**. Keyboard: W
+  E D S A Space for the strokes, ← → aim, P pause.
+- **Timing** (real time from the ideal contact): within 0.085 s **Tepat** (half the error), within
+  0.19 s Baik, earlier Awal (the bat waits for the ball), later than 0.055 s Lewat, past 0.13 s the
+  ball has gone by. A swipe more than 0.95 s early is ignored.
+- **Physics** (`js/physics.js`, 240 Hz fixed step, real table and ball in metres): gravity, drag
+  and a Magnus force that levels off at high spin, so topspin dips and backspin floats; a bounce
+  with friction at the contact point (a hollow ball), so topspin kicks on and backspin checks; a
+  swept net (no smash tunnels through) whose tape lets a ball trickle over or drop back; edge
+  balls count. The game runs at half speed (`TIME_SCALE`) so a phone can answer real pace.
+- **Spin matters**: each stroke handles incoming topspin and backspin to a degree
+  (`STROKES[].handle`); the rest tips the ball up (topspin) or down (backspin) and speeds or kills
+  it. So a drive into a heavy chop finds the net, a loop or push lifts it; a push against a heavy
+  loop flies long or sits up to be smashed, a block or chop keeps it down; a smash needs a high
+  ball. The tests check this counter matrix. The trail shows the spin (orange topspin, blue
+  backspin, violet sidespin) and a chip names it, with what answers it when Panduan leret is on.
+- **Rules** (`js/rules.js`): a serve bounces on the server's half, then the receiver's; a let
+  when it touches the net and lands good; one bounce then the other side must hit; games to 11
+  by 2, serve every 2 points and every point from 10–10, the first server swapping each game.
+  **Format**: one game, or the best of three. Shots are planned to land on a target
+  (`planShot`, bisection through the same physics) and then bent by spin and timing errors.
+- The rally engine (`js/engine.js`) serves, flies the ball, tells the umpire each bounce, plays
+  the bots and your swipes; tests play bot against bot through it (the champion always beats the
+  beginner, the chopper's returns carry heavy backspin and a flat hitter nets against it).
+- Score: only a win scores: the bot's maximum (100, 200, 300, 400, 550, 750, 1,000; × 1.5 for a
+  best of three) less up to half for the points it took, so at most 1,500. Every point takes at
+  least about 2 s (the 1.3 s after a point, the 0.42 s toss, the flight) and a win needs 11
+  points (22 in a best of three), so under 45 a second; the board allows 50. Leaving a match
+  under way asks first and counts as a loss. Every match goes to `arked_record`.
+- 3D with Three.js (`shared/vendor/`, fetched while the home screen shows): a hall with a
+  red-brown court, surrounds, a crowd in the stands, the blue table, its net, and the bot as a
+  little player in their colours (a tudung, a songkok, a headband or a crown) who shuffles across,
+  swings, cheers and sulks; your bat swings each stroke's shape. Synthesised sounds
+  (`js/sound.js`): the ball on the table and off the bat (a crack for a smash), the net, the
+  crowd. **Gelang masa**, **Panduan leret** and **Bunyi** can be switched off.
+- **Offline**: a service worker (`raja-ping-pong/sw.js`, network first, so updates and the version
+  button's reload still come through) keeps the game's files for play without a connection; the
+  board needs one. `?debug` exposes `window.__pp`; `?debug=auto` lets a bot play for you.
