@@ -539,6 +539,12 @@ const SERVE_SWING = { laju: 'topspin', potong: 'tolak', sisi: 'blok', biasa: 'bl
 /** Hands the scene the ball, both bats (with their swings), the bot's place and the timing ring. */
 function sync(s) {
   const st = s.engine.state;
+  // A new serve: the ball has been put in the server's hand, so its trail starts afresh (or it
+  // would streak from where the last rally ended to the hand: a white flash).
+  if (st.phase !== s.lastPhase) {
+    if (st.phase === 'serve' || st.phase === 'toss') scene.clearTrail();
+    s.lastPhase = st.phase;
+  }
   const toWall = (n) => ((n - st.n) * STEP) / TIME_SCALE; // real seconds until step n
   scene.setBall(st.ball, st.phase === 'flight' || st.phase === 'dead' ? spinKind(st.ball) : 'flat', true);
   scene.follow(st.phase === 'flight' && !reduceMotion() ? st.ball.p.x : 0);
@@ -558,7 +564,13 @@ function sync(s) {
       const tau = toWall(c.n);
       const k = 1 - clamp((tau - 0.05) / 0.6, 0, 1);
       const p = c.ball.p;
-      at = { x: rest.x + (p.x - rest.x) * k, y: rest.y + (p.y - rest.y) * k, z: rest.z + (p.z + side * 0.035 - rest.z) * k };
+      // Going to meet the ball only if it will be struck: the bot reaching it, or you having swung.
+      // Otherwise (the bot can't reach it; you haven't swung) the bat stops 20 cm to the side of
+      // its path and a little low, so the ball flies past it, not through it.
+      const meets = who === BOT ? !c.reach?.miss : Boolean(st.swing);
+      const off = meets ? 0 : (Math.sign(rest.x - p.x) || side) * 0.2;
+      const to = { x: p.x + off, y: p.y - (meets ? 0 : 0.06), z: p.z + side * 0.035 };
+      at = { x: rest.x + (to.x - rest.x) * k, y: rest.y + (to.y - rest.y) * k, z: rest.z + (to.z - rest.z) * k };
       const stroke = who === BOT ? c.choice?.stroke : st.swing?.choice.stroke;
       if (stroke) swing = { stroke, phase: tau > 0.22 ? -clamp((0.55 - tau) / 0.33, 0, 1) : -clamp(tau / 0.22, 0, 1) };
     } else if (since < 0.6) {
