@@ -281,172 +281,297 @@ function makeBat(def, redBack = false) {
   return group;
 }
 
-function limb(r, len, mat) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.9, len, 10).translate(0, -len / 2, 0), mat);
+/**
+ * Pastel, as seen (in sRGB, not the renderer's linear space, which turns colours grey): the hue
+ * kept, saturation softened, lightness lifted part of the way towards \`light\`.
+ */
+const hsl = { h: 0, s: 0, l: 0 };
+function pastel(target, hex, { sat = 0.72, light = 0.74, k = 0.45 } = {}) {
+  target.set(hex).getHSL(hsl, THREE.SRGBColorSpace);
+  return target.setHSL(hsl.h, hsl.s * sat, hsl.l + (light - hsl.l) * k, THREE.SRGBColorSpace);
+}
+
+/**
+ * A low-poly sphere from the top down to \`thetaLength\`, without the facets whose middle lies
+ * in \`hole\` (a test on the unit direction from the centre): a hood with an opening for the face.
+ */
+function sphereWithHole(r, ws, hs, thetaLength, hole) {
+  const src = new THREE.SphereGeometry(r, ws, hs, 0, Math.PI * 2, 0, thetaLength).toNonIndexed();
+  const pos = src.getAttribute('position').array;
+  const uv = src.getAttribute('uv').array;
+  const keep = [];
+  const c = new THREE.Vector3();
+  // Whole facets (both triangles of a quad) stay or go together, judged at the quad's middle,
+  // so the opening has a clean, stepped low-poly edge rather than a saw-tooth.
+  for (let t = 0; t < pos.length / 9; t++) {
+    const us = [uv[t * 6], uv[t * 6 + 2], uv[t * 6 + 4]];
+    const vs = [uv[t * 6 + 1], uv[t * 6 + 3], uv[t * 6 + 5]];
+    const ix = Math.min(ws - 1, Math.floor(Math.min(...us) * ws + 1e-6));
+    const iy = Math.round((1 - Math.max(...vs)) * hs);
+    const phi = ((ix + 0.5) / ws) * Math.PI * 2;
+    const theta = ((iy + 0.5) / hs) * thetaLength;
+    c.set(-Math.cos(phi) * Math.sin(theta), Math.cos(theta), Math.sin(phi) * Math.sin(theta));
+    if (!hole(c)) keep.push(...pos.slice(t * 9, t * 9 + 9));
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** A flat-shaded material: each facet one tone, so the figure reads as low-poly. */
+const facet = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true });
+
+/** A tapered limb hanging down from its joint: `len` long, `top` and `bottom` radii, 6 sides. */
+function limb(top, bottom, len, mat, sides = 6) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, len, sides).translate(0, -len / 2, 0), mat);
   m.castShadow = true;
   return m;
 }
 
-/** The bot: a small stylised player in their colours, facing the camera (+z). */
+const UPPER_ARM = 0.29;
+const FOREARM = 0.27;
+
+/**
+ * An arm from the shoulder: a short sleeve, the upper arm, an elbow joint with the forearm and a
+ * hand. Returns { shoulder, elbow, forearm } (rotate shoulder and elbow to pose it).
+ */
+function makeArm(mats) {
+  const shoulder = new THREE.Group();
+  const sleeve = limb(0.062, 0.056, 0.13, mats.shirt, 7);
+  sleeve.position.y = 0.02;
+  shoulder.add(sleeve, limb(0.042, 0.036, UPPER_ARM, mats.skin));
+  const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(0.064, 0), mats.shirt);
+  cap.castShadow = true;
+  shoulder.add(cap);
+  const elbow = new THREE.Group();
+  elbow.position.y = -UPPER_ARM;
+  const forearm = new THREE.Group();
+  forearm.add(limb(0.037, 0.029, FOREARM, mats.skin));
+  const hand = new THREE.Mesh(new THREE.IcosahedronGeometry(0.036, 0), mats.skin);
+  hand.scale.set(0.8, 1.15, 0.6);
+  hand.position.y = -FOREARM - 0.02;
+  hand.castShadow = true;
+  forearm.add(hand);
+  elbow.add(forearm);
+  shoulder.add(elbow);
+  return { shoulder, elbow, forearm };
+}
+
+/** The bot: a low-poly player in their colours, facing the camera (+z). */
 function makeBot() {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
   const mats = {
-    shirt: new THREE.MeshStandardMaterial({ color: 0x43a047, roughness: 0.7 }),
-    shorts: new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.8 }),
-    skin: new THREE.MeshStandardMaterial({ color: 0xc68e5a, roughness: 0.7 }),
-    hair: new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.8 }),
-    shoe: new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.6 }),
-    extra: new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.35, metalness: 0.5, side: THREE.DoubleSide }),
-    eye: new THREE.MeshBasicMaterial({ color: 0x111111 }),
+    shirt: facet(0x43a047),
+    shorts: facet(0x263238),
+    skin: facet(0xc68e5a),
+    hair: facet(0x1b1b1b),
+    shoe: facet(0xf2f2f2),
+    sole: facet(0x6d6d6d),
+    lips: facet(0x9c4f4a),
+    inner: facet(0xf2b950), // the tudung's inner cap
+    wrap: facet(0xc48b9f), // the tudung's wrap round the neck
+    extra: new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.6, flatShading: true, side: THREE.DoubleSide }),
+    eye: new THREE.MeshBasicMaterial({ color: 0x23252e }),
   };
+  const mesh = (geo, mat, cast = true) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = cast;
+    return m;
+  };
+
+  // Legs: hip, thigh (shorts), shin, shoe. The hip is 0.82 above the sole.
+  const HIP = 0.86;
   const legs = [-1, 1].map((s) => {
     const hip = new THREE.Group();
-    hip.position.set(s * 0.09, 0.82, 0);
-    const thigh = limb(0.065, 0.4, mats.shorts);
-    const shin = limb(0.05, 0.42, mats.skin);
-    shin.position.y = -0.4;
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.2), mats.shoe);
-    shoe.position.set(0, -0.83, 0.04);
-    hip.add(thigh, shin, shoe);
+    hip.position.set(s * 0.085, HIP, 0);
+    const thigh = limb(0.078, 0.06, 0.42, mats.shorts, 7);
+    const shin = limb(0.05, 0.038, 0.38, mats.skin);
+    shin.position.y = -0.42;
+    const shoe = mesh(new THREE.BoxGeometry(0.095, 0.065, 0.2), mats.shoe);
+    shoe.position.set(0, -0.8 + 0.0325 - 0.02, 0.035);
+    const sole = mesh(new THREE.BoxGeometry(0.1, 0.018, 0.21), mats.sole);
+    sole.position.set(0, -0.82 + 0.009, 0.035);
+    hip.add(thigh, shin, shoe, sole);
     body.add(hip);
     return hip;
   });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.32, 6, 14), mats.shirt);
-  torso.position.y = 1.08;
-  torso.scale.z = 0.72;
-  torso.castShadow = true;
-  body.add(torso);
-  const head = new THREE.Group();
-  head.position.y = 1.52;
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 16), mats.skin);
-  skull.castShadow = true;
-  head.add(skull);
-  for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mats.eye);
-    eye.position.set(s * 0.042, 0.015, 0.105);
-    head.add(eye);
-  }
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.122, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), mats.hair);
-  hair.rotation.x = -0.25;
-  head.add(hair);
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.014, 8, 24), mats.extra);
-  band.rotation.x = Math.PI / 2 - 0.2;
-  band.position.y = 0.035;
-  head.add(band);
-  const tudung = new THREE.Group();
-  // Open at the front (+z is phi = π/2), so the tudung frames the face rather than hiding it.
-  const scarf = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 16, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, Math.PI * 0.62), mats.extra);
-  scarf.rotation.x = -0.15;
-  const drape = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.3, 20, 1, true), mats.extra);
-  drape.position.y = -0.16;
-  tudung.add(scarf, drape);
-  head.add(tudung);
-  const songkok = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.118, 0.09, 24), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6 }));
-  songkok.position.y = 0.09;
-  head.add(songkok);
-  const crown = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.105, 0.05, 20, 1, true), mats.extra);
-  crown.add(ring);
-  for (let i = 0; i < 6; i++) {
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 6), mats.extra);
-    const a = (i / 6) * Math.PI * 2;
-    spike.position.set(Math.sin(a) * 0.1, 0.05, Math.cos(a) * 0.1);
-    crown.add(spike);
-  }
-  crown.position.y = 0.14;
-  head.add(crown);
-  const pony = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), mats.hair);
-  pony.position.set(0, 0.02, -0.14);
-  pony.scale.y = 1.6;
-  head.add(pony);
-  body.add(head);
-  // Face details: glasses, a moustache, a beard (each bot shows its own; setLook).
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4 });
-  const glasses = new THREE.Group();
-  for (const s of [-1, 1]) {
-    const lens = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.0055, 6, 18), frameMat);
-    lens.position.set(s * 0.043, 0.015, 0.108);
-    glasses.add(lens);
-  }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.006), frameMat);
-  bridge.position.set(0, 0.02, 0.112);
-  glasses.add(bridge);
-  head.add(glasses);
-  const moustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.05, 4, 8), mats.hair);
-  moustache.rotation.z = Math.PI / 2;
-  moustache.position.set(0, -0.04, 0.108);
-  head.add(moustache);
-  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), mats.hair);
-  beard.scale.set(1.25, 0.85, 0.75);
-  beard.position.set(0, -0.08, 0.055);
-  head.add(beard);
 
-  // Arms: the bat arm reaches for the bat (stretched to it); the other swings for balance.
-  const shoulderR = new THREE.Group();
-  shoulderR.position.set(-0.2, 1.3, 0); // the bot's right hand is on our left
-  const armR = limb(0.045, 1, mats.skin);
-  shoulderR.add(armR);
-  const shoulderL = new THREE.Group();
-  shoulderL.position.set(0.2, 1.3, 0);
-  const armL = limb(0.045, 0.6, mats.skin);
-  shoulderL.add(armL);
-  shoulderL.rotation.z = 0.35;
-  body.add(shoulderR, shoulderL);
-  const sleeve = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mats.shirt);
-  const sleeveL = sleeve.clone();
-  shoulderR.add(sleeve);
-  shoulderL.add(sleeveL);
-  // Everything above the hips in one group, pivoting at the hips (a stance leans it forward).
-  const HIP = 0.82;
+  // Above the hips, in one group pivoting at the hips (a stance leans it forward).
   const upper = new THREE.Group();
   upper.position.y = HIP;
-  for (const part of [torso, head, shoulderR, shoulderL]) {
-    part.position.y -= HIP;
-    upper.add(part);
-  }
   body.add(upper);
+  const pelvis = mesh(new THREE.CylinderGeometry(0.155, 0.165, 0.16, 7), mats.shorts);
+  pelvis.position.y = 0;
+  pelvis.scale.z = 0.7;
+  upper.add(pelvis);
+  // The chest: wider at the shoulders, flattened front to back, 7 facets round.
+  const torso = mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.46, 7), mats.shirt);
+  torso.position.y = 0.3;
+  torso.scale.z = 0.6;
+  upper.add(torso);
+  const neck = mesh(new THREE.CylinderGeometry(0.042, 0.05, 0.11, 6), mats.skin);
+  neck.position.y = 0.57;
+  upper.add(neck);
+
+  // The head: a faceted egg, with eyes, brows, a nose and a mouth.
+  const head = new THREE.Group();
+  head.position.y = 0.72;
+  const skull = mesh(new THREE.IcosahedronGeometry(0.105, 1), mats.skin);
+  skull.scale.set(0.86, 1.12, 0.94);
+  head.add(skull);
+  for (const s of [-1, 1]) {
+    const eye = mesh(new THREE.SphereGeometry(0.012, 6, 4), mats.eye, false);
+    eye.scale.set(1, 1.35, 0.5);
+    eye.position.set(s * 0.036, 0.008, 0.093);
+    const brow = mesh(new THREE.BoxGeometry(0.03, 0.007, 0.008), mats.hair, false);
+    brow.position.set(s * 0.037, 0.036, 0.094);
+    brow.rotation.z = s * -0.12;
+    head.add(eye, brow);
+  }
+  const nose = mesh(new THREE.ConeGeometry(0.016, 0.04, 4), mats.skin, false);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, -0.018, 0.1);
+  const mouth = mesh(new THREE.BoxGeometry(0.03, 0.007, 0.008), mats.lips, false);
+  mouth.position.set(0, -0.055, 0.09);
+  head.add(nose, mouth);
+  // Hair: a faceted cap swept to one side, with a fringe.
+  const hair = new THREE.Group();
+  // The cap sits back on the head (the forehead shows), down over the back of the skull.
+  const cap = mesh(new THREE.SphereGeometry(0.113, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.52), mats.hair);
+  cap.scale.set(0.94, 1.12, 1.02);
+  cap.rotation.x = -0.55;
+  cap.position.set(0, 0.03, -0.006);
+  const fringe = mesh(new THREE.ConeGeometry(0.045, 0.1, 4), mats.hair);
+  fringe.position.set(0.045, 0.072, 0.07);
+  fringe.rotation.set(1.05, 0, 1.0);
+  hair.add(cap, fringe);
+  head.add(hair);
+  const pony = mesh(new THREE.ConeGeometry(0.045, 0.2, 5), mats.hair);
+  pony.position.set(0, -0.02, -0.12);
+  pony.rotation.x = Math.PI - 0.35;
+  head.add(pony);
+  const band = mesh(new THREE.TorusGeometry(0.104, 0.013, 4, 12), mats.extra);
+  band.rotation.x = Math.PI / 2 - 0.2;
+  band.position.y = 0.045;
+  head.add(band);
+  // The tudung, as Malaysians wear it: a roomy hood round the head with an oval opening for
+  // the face, the inner cap (anak tudung) showing across the forehead in its own colour, and
+  // the cloth wrapped round the neck in two soft rolls.
+  const tudung = new THREE.Group();
+  // The opening: from the inner cap at the top of the forehead down to just under the chin.
+  // It falls past the jaw to the shoulders, like the reference's hood.
+  const hood = mesh(sphereWithHole(0.146, 30, 20, Math.PI * 0.86, (d) => d.z > 0.15 && (d.x / 0.56) ** 2 + ((d.y - 0.03) / 0.66) ** 2 < 1), mats.extra);
+  hood.scale.set(0.97, 1.16, 1);
+  hood.position.set(0, -0.004, -0.01);
+  const innerCap = mesh(new THREE.SphereGeometry(0.113, 14, 4, Math.PI / 2 - 1.1, 2.2, Math.PI * 0.2, Math.PI * 0.13), mats.inner);
+  innerCap.scale.set(0.9, 1.12, 0.98);
+  // One soft roll of scarf under the chin, flattened, its front dipping a little.
+  const wrap1 = mesh(new THREE.TorusGeometry(0.1, 0.04, 5, 14), mats.wrap);
+  wrap1.rotation.x = Math.PI / 2 - 0.28;
+  wrap1.scale.set(1, 1, 0.7);
+  wrap1.position.set(0, -0.155, 0.01);
+  tudung.add(hood, innerCap, wrap1);
+  head.add(tudung);
+  const songkok = mesh(new THREE.CylinderGeometry(0.098, 0.104, 0.085, 8), facet(0x161616));
+  songkok.position.y = 0.1;
+  head.add(songkok);
+  const crown = new THREE.Group();
+  crown.add(mesh(new THREE.CylinderGeometry(0.092, 0.097, 0.05, 8, 1, true), mats.extra));
+  for (let i = 0; i < 6; i++) {
+    const spike = mesh(new THREE.ConeGeometry(0.02, 0.06, 4), mats.extra);
+    const a = (i / 6) * Math.PI * 2;
+    spike.position.set(Math.sin(a) * 0.092, 0.05, Math.cos(a) * 0.092);
+    crown.add(spike);
+  }
+  crown.position.y = 0.135;
+  head.add(crown);
+  // Face details: glasses, a moustache, a beard (each bot shows its own; setLook).
+  const frameMat = new THREE.MeshBasicMaterial({ color: 0x1d1d22 });
+  const glasses = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const lens = mesh(new THREE.TorusGeometry(0.024, 0.005, 4, 10), frameMat, false);
+    lens.position.set(s * 0.037, 0.008, 0.1);
+    glasses.add(lens);
+  }
+  const bridge = mesh(new THREE.BoxGeometry(0.026, 0.005, 0.005), frameMat, false);
+  bridge.position.set(0, 0.012, 0.104);
+  glasses.add(bridge);
+  head.add(glasses);
+  const moustache = mesh(new THREE.BoxGeometry(0.058, 0.014, 0.014), mats.hair, false);
+  moustache.position.set(0, -0.04, 0.097);
+  head.add(moustache);
+  const beard = mesh(new THREE.IcosahedronGeometry(0.07, 0), mats.hair);
+  beard.scale.set(1.2, 0.85, 0.75);
+  beard.position.set(0, -0.075, 0.045);
+  head.add(beard);
+  upper.add(head);
+
+  // Arms: the bat arm reaches for the bat, bending at the elbow (drawBot); the other hangs
+  // loosely, a little bent, for balance. The bot's right hand is on our left.
+  const armR = makeArm(mats);
+  armR.shoulder.position.set(-0.215, 0.49, 0);
+  const armL = makeArm(mats);
+  armL.shoulder.position.set(0.215, 0.49, 0);
+  armL.shoulder.rotation.z = 0.3;
+  armL.elbow.rotation.x = -0.5;
+  upper.add(armR.shoulder, armL.shoulder);
+
   // A soft shadow under the feet.
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2;
   blob.position.y = 0.003;
   root.add(blob);
   root.userData = {
-    body, head, legs, shoulderR, armR, shoulderL, upper, lean: 0, drop: 0, near: 0,
+    body, head, legs, upper, armR, shoulderL: armL.shoulder, lean: 0, drop: 0, near: 0,
     setLook(look) {
-      // Build: taller or shorter, broader or slimmer; the head keeps its size.
+      // Build: taller or shorter, broader or slimmer; the head keeps its (slightly large) size.
       const [tall, wide] = look.build ?? [1, 1];
       body.scale.set(wide, tall, wide);
-      head.scale.set(1 / wide, 1 / tall, 1 / wide);
+      const HEAD = 1.18; // a little large, as in a low-poly illustration
+      head.scale.set(HEAD / wide, HEAD / tall, HEAD / wide);
       blob.scale.setScalar(wide);
+      root.userData.tall = tall;
       // Stance: lean in from the hips, feet apart (the body drops so they stay on the floor),
       // and how close to the table they stand.
       const st = { lean: 0, spread: 0, near: 0, ...look.stance };
       upper.rotation.x = st.lean;
       for (const [i, s] of [[0, -1], [1, 1]]) legs[i].rotation.z = s * st.spread;
       root.userData.lean = st.lean;
-      root.userData.drop = 0.83 * (1 - Math.cos(st.spread)) * tall;
+      root.userData.drop = 0.82 * (1 - Math.cos(st.spread)) * tall;
       root.userData.near = st.near;
       const face = look.face ?? {};
       glasses.visible = Boolean(face.glasses);
       moustache.visible = Boolean(face.moustache);
       beard.visible = Boolean(face.beard);
-      mats.shirt.color.set(look.shirt);
-      mats.shorts.color.set(look.shorts);
-      mats.skin.color.set(look.skin);
-      if (look.hair) mats.hair.color.set(look.hair);
+      pastel(mats.shirt.color, look.shirt);
+      pastel(mats.shorts.color, look.shorts, { sat: 0.6, light: 0.5, k: 0.35 });
+      pastel(mats.skin.color, look.skin, { sat: 0.85, light: 0.78, k: 0.3 });
+      // Dark hair: a soft slate, as in a low-poly illustration (a blue hue if it has none).
+      if (look.hair) {
+        pastel(mats.hair.color, look.hair, { sat: 1, light: 0.4, k: 0.45 });
+        mats.hair.color.lerp(new THREE.Color(0x4a5566), 0.35);
+      }
       hair.visible = Boolean(look.hair) && !look.tudung && !look.songkok;
       pony.visible = Boolean(look.ponytail);
       band.visible = Boolean(look.band) && !look.crown;
       tudung.visible = Boolean(look.tudung);
       songkok.visible = Boolean(look.songkok);
       crown.visible = Boolean(look.crown);
-      if (look.band) mats.extra.color.set(look.band);
-      if (look.tudung) mats.extra.color.set(look.tudung);
+      if (look.band) pastel(mats.extra.color, look.band, { k: 0.3 });
+      if (look.tudung) {
+        pastel(mats.extra.color, look.tudung);
+        pastel(mats.inner.color, look.tudungInner ?? '#f2b950', { sat: 0.95, light: 0.62, k: 0.15 });
+        pastel(mats.wrap.color, look.tudungWrap ?? look.tudung, { sat: 0.6, light: 0.66, k: 0.35 });
+      }
+      // Soft light of their own (a fifth of each colour): the shaded facets stay pastel, not
+      // dark, as under the even light of an illustration; the facets still show.
+      for (const m of [mats.shirt, mats.shorts, mats.skin, mats.hair, mats.extra, mats.shoe, mats.inner, mats.wrap]) m.emissive.copy(m.color).multiplyScalar(0.22);
       if (look.crown) mats.extra.color.set('#ffcf40');
-      mats.extra.metalness = look.crown ? 0.7 : 0;
-      mats.extra.roughness = look.crown ? 0.3 : 0.8;
+      mats.extra.metalness = look.crown ? 0.6 : 0;
+      mats.extra.roughness = look.crown ? 0.35 : 0.8;
     },
   };
   return root;
@@ -720,6 +845,44 @@ export function createScene(stage, opts) {
     }
   }
 
+  // The bat arm: two bones, shoulder to elbow to the bat's handle, the elbow bending down, out
+  // and back (law of cosines); the forearm stretches only if the bat is out of reach.
+  const ik = { s: new THREE.Vector3(), t: new THREE.Vector3(), e: new THREE.Vector3(), d: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion(), qp: new THREE.Quaternion(), qs: new THREE.Quaternion() };
+  const DOWN = new THREE.Vector3(0, -1, 0);
+  const POLE = new THREE.Vector3(-0.6, -1, -0.45).normalize();
+  function reachFor(arm, bat, tall) {
+    const { s, t, e, d, p, q, qp, qs } = ik;
+    if (state.mood > 0) { // cheering: the bat arm up
+      arm.shoulder.quaternion.setFromEuler(new THREE.Euler(0, 0, -2.4));
+      arm.elbow.quaternion.identity();
+      arm.forearm.scale.y = 1;
+      return;
+    }
+    arm.shoulder.getWorldPosition(s);
+    t.set(0, -0.12, 0);
+    bat.localToWorld(t);
+    const a = UPPER_ARM * tall, b = FOREARM * tall;
+    d.subVectors(t, s);
+    const dist = Math.max(1e-4, d.length());
+    d.divideScalar(dist);
+    const reach = Math.min(dist, a + b - 1e-3);
+    const cosA = Math.min(1, Math.max(-1, (a * a + reach * reach - b * b) / (2 * a * reach)));
+    p.copy(POLE).addScaledVector(d, -POLE.dot(d)).normalize();
+    e.copy(s).addScaledVector(d, a * cosA).addScaledVector(p, a * Math.sqrt(1 - cosA * cosA));
+    // Shoulder: point the upper arm at the elbow (in the parent's frame).
+    const upperDir = p.subVectors(e, s).normalize();
+    qs.setFromUnitVectors(DOWN, upperDir);
+    arm.shoulder.parent.getWorldQuaternion(qp);
+    arm.shoulder.quaternion.copy(qp.clone().invert().multiply(qs));
+    // Elbow: the forearm at the bat's handle, relative to the upper arm.
+    const foreDir = d.subVectors(t, e);
+    const foreLen = foreDir.length();
+    foreDir.normalize();
+    q.setFromUnitVectors(DOWN, foreDir);
+    arm.elbow.quaternion.copy(qs.clone().invert().multiply(q));
+    arm.forearm.scale.y = Math.max(1, foreLen / b);
+  }
+
   function drawBot(dt) {
     const u = bot.userData;
     const x = state.botX;
@@ -732,23 +895,12 @@ export function createScene(stage, opts) {
     if (state.mood > 0) jump = Math.max(0, Math.sin(state.moodT * 9)) * 0.12; // cheering
     if (state.mood < 0) lean = 0.25; // head down
     state.moodT += dt;
-    u.body.position.y = bob + jump - 0.06 - u.drop;
+    u.body.position.y = bob + jump - 0.04 - u.drop; // the soles on the floor
     u.head.rotation.x = lean - u.lean * 0.7; // a leaning bot still looks at the ball
     u.legs[0].rotation.x = moving ? Math.sin(tSince * 18) * 0.35 : 0.12;
     u.legs[1].rotation.x = moving ? -Math.sin(tSince * 18) * 0.35 : -0.12;
     u.shoulderL.rotation.z = state.mood > 0 ? 2.6 : 0.35 + Math.sin(tSince * 3) * 0.05;
-    // The bat arm reaches for the bat.
-    const sh = new THREE.Vector3();
-    u.shoulderR.getWorldPosition(sh);
-    const to = new THREE.Vector3().subVectors(bats[1].position, sh);
-    const len = Math.max(0.3, to.length() - 0.1);
-    u.armR.scale.y = len;
-    const down = new THREE.Vector3(0, -1, 0);
-    const q = new THREE.Quaternion().setFromUnitVectors(down, to.normalize());
-    const parentQ = new THREE.Quaternion();
-    u.shoulderR.parent.getWorldQuaternion(parentQ);
-    u.shoulderR.quaternion.copy(parentQ.invert().multiply(q));
-    if (state.mood > 0) u.shoulderR.rotation.z = -2.4;
+    reachFor(u.armR, bats[1], u.tall ?? 1);
   }
 
   function drawTiming() {

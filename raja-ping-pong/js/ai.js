@@ -37,7 +37,7 @@ export const BOTS = [
       back: { tolak: 7, blok: 1 }, top: { blok: 10 }, any: { blok: 8, tolak: 2 },
     },
     serves: { potong: 4, biasa: 3 },
-    look: { shirt: '#1e88e5', shorts: '#1a237e', skin: '#d9a173', hair: null, band: null, tudung: '#5e35b1', build: [0.95, 1.06], stance: { lean: 0.12, spread: 0.07, near: 0.18 }, face: { glasses: true } },
+    look: { shirt: '#1e88e5', shorts: '#1a237e', skin: '#d9a173', hair: null, band: null, tudung: '#5e35b1', tudungInner: '#f2b950', tudungWrap: '#c48b9f', build: [0.95, 1.06], stance: { lean: 0.12, spread: 0.07, near: 0.18 }, face: { glasses: true } },
   },
   {
     id: 'danial', name: 'Danial', style: 'Pemukul', max: 300,
