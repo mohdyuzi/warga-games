@@ -238,3 +238,27 @@ test('a stroke from the player always aims at the bot\'s half', () => {
   assert.ok(Math.abs(plan.land.z - 1) < 0.08);
   assert.ok(findContact(plan.ball, 1));
 });
+
+test('bats are drawn at their real size and shape: blade about 150 × 158 mm, handle 100 mm, 24–35 mm wide', async () => {
+  const { BATS, BLADE_SIZE, HANDLE, bladePoints, handleProfile } = await import('../js/rules.js');
+  for (const shape of Object.keys(BLADE_SIZE)) {
+    const pts = bladePoints(shape);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    assert.ok(w > 0.144 && w < 0.16, `${shape} width ${w}`);
+    assert.ok(h > 0.153 && h < 0.167, `${shape} height ${h}`);
+    assert.ok(h > w - 0.001, `${shape}: a blade is a little taller than wide (or square)`);
+    // Narrower at the base than at its widest (the throat).
+    const low = Math.max(...pts.filter((p) => p[1] < -h * 0.4).map((p) => Math.abs(p[0])));
+    assert.ok(low < w / 2 * 0.9, `${shape}: narrows towards the handle`);
+  }
+  assert.equal(HANDLE.length, 0.1);
+  for (const grip of ['straight', 'flared', 'shaped']) {
+    const prof = handleProfile(grip);
+    for (const [r] of prof) assert.ok(r * 2 >= 0.024 && r * 2 <= 0.035, `${grip}: ${r * 2}`);
+    if (grip === 'flared') assert.ok(prof.at(-1)[0] > prof[0][0] + 0.004, 'a flared handle widens to its end');
+  }
+  // Variants stay close to the standard: a few millimetres, not a different object.
+  for (const [w, h] of Object.values(BLADE_SIZE)) assert.ok(Math.abs(w - 0.15) <= 0.008 && Math.abs(h - 0.158) <= 0.008);
+  for (const b of BATS) assert.ok(BLADE_SIZE[b.shape] && ['straight', 'flared', 'shaped'].includes(b.grip), b.id);
+});

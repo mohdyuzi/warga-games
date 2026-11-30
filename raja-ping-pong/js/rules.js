@@ -93,17 +93,65 @@ export function classifyServe(g) {
  * spin multiply the ball's; control multiplies the error (lower is steadier). stats: the 1–5
  * bars shown for Laju, Putaran, Kawalan. unlock: the bot whose defeat gives it.
  */
+/**
+ * The bats: trade-offs (speed, spin, control; stats for the bars) that never change the points.
+ * Their look: blade and handle colours, the rubber's colour, the blade's shape (round · wide ·
+ * long), the grip (straight · flared · shaped) and a mark on the rubber (plain · gloss · shield ·
+ * carbon · pips · grain · star · crown), drawn by main.js (batSvg) and on your bat in 3D.
+ */
 export const BATS = [
-  { id: 'sekolah', name: 'Bet Sekolah', desc: 'Seimbang. Bet pertama semua orang.', speed: 1, spin: 1, control: 1, stats: [3, 3, 3], unlock: null, blade: '#c99a5d', handle: '#8d5b2c' },
-  { id: 'lekit', name: 'Getah Lekit', desc: 'Getah melekit: putaran lebih berat, sedikit perlahan.', speed: 0.95, spin: 1.22, control: 1.02, stats: [2, 5, 3], unlock: 'amin', blade: '#d8b27a', handle: '#3d5a80' },
-  { id: 'benteng', name: 'Benteng', desc: 'Kawalan terbaik untuk blok dan tolak yang tenang.', speed: 0.93, spin: 0.97, control: 0.8, stats: [2, 3, 5], unlock: 'rosnah', blade: '#a77445', handle: '#2e7d32' },
-  { id: 'karbon', name: 'Karbon Kilat', desc: 'Lapisan karbon: sangat laju, tetapi liar.', speed: 1.12, spin: 0.95, control: 1.22, stats: [5, 2, 2], unlock: 'danial', blade: '#2b2d33', handle: '#e65100' },
-  { id: 'bintil', name: 'Getah Bintil', desc: 'Untuk pemotong: putaran berat, kawalan baik, kurang laju.', speed: 0.92, spin: 1.15, control: 0.88, stats: [2, 4, 4], unlock: 'kassim', blade: '#b98a52', handle: '#6a1b9a' },
-  { id: 'hinoki', name: 'Kayu Hinoki', desc: 'Kayu ringan yang hidup: laju dan berputar.', speed: 1.06, spin: 1.1, control: 1.05, stats: [4, 4, 3], unlock: 'meiling', blade: '#e9cf9e', handle: '#c62828' },
-  { id: 'emas', name: 'Seimbang Emas', desc: 'Serba boleh, tanpa kelemahan.', speed: 1.04, spin: 1.06, control: 0.92, stats: [4, 4, 4], unlock: 'arjun', blade: '#d4a017', handle: '#3e2723' },
-  { id: 'raja', name: 'Pedang Raja', desc: 'Bet sang juara. Hanya untuk Raja Ping Pong.', speed: 1.08, spin: 1.12, control: 0.88, stats: [5, 5, 4], unlock: 'raja', blade: '#f4d35e', handle: '#4a148c' },
+  { id: 'sekolah', name: 'Bet Sekolah', desc: 'Seimbang. Bet pertama semua orang.', speed: 1, spin: 1, control: 1, stats: [3, 3, 3], unlock: null, blade: '#c99a5d', handle: '#8d5b2c', rubber: '#d32f2f', shape: 'round', grip: 'straight', mark: 'plain' },
+  { id: 'lekit', name: 'Getah Lekit', desc: 'Getah melekit: putaran lebih berat, sedikit perlahan.', speed: 0.95, spin: 1.22, control: 1.02, stats: [2, 5, 3], unlock: 'amin', blade: '#d8b27a', handle: '#3d5a80', rubber: '#7b1235', shape: 'round', grip: 'flared', mark: 'gloss' },
+  { id: 'benteng', name: 'Benteng', desc: 'Kawalan terbaik untuk blok dan tolak yang tenang.', speed: 0.93, spin: 0.97, control: 0.8, stats: [2, 3, 5], unlock: 'rosnah', blade: '#a77445', handle: '#2e7d32', rubber: '#1565c0', shape: 'wide', grip: 'straight', mark: 'shield' },
+  { id: 'karbon', name: 'Karbon Kilat', desc: 'Lapisan karbon: sangat laju, tetapi liar.', speed: 1.12, spin: 0.95, control: 1.22, stats: [5, 2, 2], unlock: 'danial', blade: '#2b2d33', handle: '#e65100', rubber: '#212121', shape: 'round', grip: 'flared', mark: 'carbon' },
+  { id: 'bintil', name: 'Getah Bintil', desc: 'Untuk pemotong: putaran berat, kawalan baik, kurang laju.', speed: 0.92, spin: 1.15, control: 0.88, stats: [2, 4, 4], unlock: 'kassim', blade: '#b98a52', handle: '#6a1b9a', rubber: '#2e7d32', shape: 'round', grip: 'straight', mark: 'pips' },
+  { id: 'hinoki', name: 'Kayu Hinoki', desc: 'Kayu ringan yang hidup: laju dan berputar.', speed: 1.06, spin: 1.1, control: 1.05, stats: [4, 4, 3], unlock: 'meiling', blade: '#e9cf9e', handle: '#c62828', rubber: '#c2185b', shape: 'long', grip: 'shaped', mark: 'grain' },
+  { id: 'emas', name: 'Seimbang Emas', desc: 'Serba boleh, tanpa kelemahan.', speed: 1.04, spin: 1.06, control: 0.92, stats: [4, 4, 4], unlock: 'arjun', blade: '#d4a017', handle: '#3e2723', rubber: '#e64a19', shape: 'round', grip: 'shaped', mark: 'star' },
+  { id: 'raja', name: 'Pedang Raja', desc: 'Bet sang juara. Hanya untuk Raja Ping Pong.', speed: 1.08, spin: 1.12, control: 0.88, stats: [5, 5, 4], unlock: 'raja', blade: '#f4d35e', handle: '#4a148c', rubber: '#6a1b9a', shape: 'long', grip: 'shaped', mark: 'crown' },
 ];
 export const batById = (id) => BATS.find((b) => b.id === id) ?? BATS[0];
+
+// ---------- a bat's real shape (metres) ----------
+
+/**
+ * Blades as real ones are: about 150 × 158 mm (a little taller than wide), a softly squared oval,
+ * widest a little above the middle and narrowing at the base into the throat where the handle
+ * joins. Makers' "large" and "long" heads differ by only a few millimetres.
+ */
+export const BLADE_SIZE = { round: [0.15, 0.158], wide: [0.157, 0.157], long: [0.146, 0.164] };
+/** The handle: 100 mm long, about 23 mm thick, set 12 mm into the blade's throat. */
+export const HANDLE = { length: 0.1, thick: 0.023, into: 0.012 };
+
+/** The blade's outline: [x, y] points round it (y up, the blade's middle at 0). */
+export function bladePoints(shape = 'round', n = 64) {
+  const [w, h] = BLADE_SIZE[shape] ?? BLADE_SIZE.round;
+  const a = w / 2, b = h / 2, e = 2 / 2.35; // a superellipse a little squarer than an ellipse
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    const c = Math.cos(t), sn = Math.sin(t);
+    let x = a * Math.sign(c) * Math.abs(c) ** e;
+    const y = b * Math.sign(sn) * Math.abs(sn) ** e;
+    // Narrower towards the base (the shoulders run into the throat), widest above the middle.
+    const low = Math.max(0, -y / b);
+    x *= 1 - 0.2 * low ** 2.2;
+    pts.push([x, y + b * 0.03]);
+  }
+  return pts;
+}
+
+/**
+ * The handle's half-width down its length, from where it leaves the blade (0) to its end (1):
+ * straight; flared (wider at the end, the most common); shaped (anatomic: a bulge for the palm).
+ */
+export function handleProfile(grip = 'straight', n = 12) {
+  const half = {
+    straight: (u) => 0.0125 + 0.0007 * u,
+    flared: (u) => 0.0122 + 0.0052 * u ** 2.2,
+    shaped: (u) => 0.0122 + 0.0036 * Math.sin(Math.PI * Math.min(1, u * 1.05)) + 0.0014 * u,
+  }[grip] ?? ((u) => 0.0125);
+  return Array.from({ length: n + 1 }, (_, i) => [half(i / n), i / n]);
+}
 const PLAIN_BAT = BATS[0];
 
 // ---------- hitting ----------

@@ -757,8 +757,15 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   ball where you'll take it. Up: **Topspin**; up quickly: **Loop**; up quickly at a high ball:
   **Smash**; down: **Tolak** (push); down long or quickly: **Potong** (chop); a tap or a sideways
   swipe: **Blok**. The swipe's angle aims (45° to a corner). Serves: up **Laju** (long, topspin),
-  down **Potong** (short, backspin), sideways **Sisi** (sidespin), a tap **Biasa**. Keyboard: W
-  E D S A Space for the strokes, ← → aim, P pause.
+  down **Potong** (short, backspin), sideways **Sisi** (sidespin), a tap **Biasa**.
+- **Stroke buttons** (on by default, "Butang pukulan"): three in each bottom corner, one up at
+  the outer edge and two below, acting as the finger lands. Left (defence): **Blok** over
+  **Tolak**, **Potong**; right (attack): **Smash** over **Topspin**, **Loop**. Serving, they turn
+  into the serves: **Biasa** over **Potong**, **Sisi ←**; **Laju**, **Sisi →**. The answer to
+  the incoming spin is lit gold.
+- **Keyboard**, laid out like the buttons: **Q** over **A S** (left), **O** over **K L** (right),
+  Space also for the top-left one (Blok, Biasa); ← → aim; Esc pauses (not P, next to O). The
+  key shows on each button where there is a mouse.
 - **Timing** (real time from the ideal contact): within 0.085 s **Tepat** (half the error), within
   0.19 s Baik, earlier Awal (the bat waits for the ball), later than 0.055 s Lewat, past 0.13 s the
   ball has gone by. A swipe more than 0.95 s early is ignored.

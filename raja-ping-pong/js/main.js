@@ -1,7 +1,7 @@
 // Raja Ping Pong: screens, the ladder of bots and the bats they give, a match (the rally engine
 // in js/engine.js, drawn by js/scene.js), swipes and keys, the scoreboard and labels, pause,
 // results and the board.
-import { PLAYER, BOT, STROKES, SERVES, BATS, batById, matchPoints, pointFor, TIMING } from './rules.js';
+import { PLAYER, BOT, STROKES, SERVES, BATS, batById, matchPoints, pointFor, TIMING, BLADE_SIZE, HANDLE, bladePoints, handleProfile } from './rules.js';
 import { BOTS, botById, botIndex } from './ai.js';
 import { TABLE, TIME_SCALE, STEP, spinOf } from './physics.js';
 import { createEngine } from './engine.js';
@@ -196,9 +196,54 @@ function route() {
 
 // ---------- home ----------
 
+/**
+ * A bat, drawn (SVG) to its real proportions (rules.js: about 150 × 158 mm blade, 100 mm
+ * handle): the blade's outline and colour, the rubber with its mark, the grip.
+ */
+let batSvgs = 0;
+function batSvg(bat) {
+  const n = ++batSvgs;
+  const [, bh] = BLADE_SIZE[bat.shape] ?? BLADE_SIZE.round;
+  const total = bh + HANDLE.length - HANDLE.into;
+  const k = 46 / total; // pixels a metre
+  const cx = 24, cy = 1 + (bh / 2) * k;
+  const P = (x, y) => `${(cx + x * k).toFixed(2)} ${(cy - y * k).toFixed(2)}`;
+  const outline = bladePoints(bat.shape, 48);
+  const bladePath = `M${outline.map(([x, y]) => P(x, y)).join('L')}Z`;
+  // The rubber: the blade's outline, 0.8 mm in (the wood's edge shows as a thin rim).
+  const inner = outline.map(([x, y]) => [x * 0.985, y * 0.985 + 0.0005]);
+  const rubberPath = `M${inner.map(([x, y]) => P(x, y)).join('L')}Z`;
+  const top = -bh / 2 + HANDLE.into;
+  const prof = handleProfile(bat.grip, 10);
+  const side = (sgn) => prof.map(([r, u]) => P(sgn * r, top - u * HANDLE.length));
+  const gripPath = `M${side(-1).join('L')}L${side(1).reverse().join('L')}Z`;
+  const clip = `bat-clip-${n}`;
+  const r = (bh / 2) * k; // the blade's half-height in pixels, for placing the marks
+  const at = (fx, fy) => [cx + fx * r, cy + fy * r];
+  const [sx, sy] = at(0, -0.05);
+  const marks = {
+    plain: '',
+    gloss: `<ellipse cx="${cx - r * 0.35}" cy="${cy - r * 0.42}" rx="${r * 0.5}" ry="${r * 0.26}" fill="#fff" opacity="0.38" transform="rotate(-30 ${cx - r * 0.35} ${cy - r * 0.42})"/>`,
+    shield: `<path d="M${sx} ${sy - r * 0.55}l${r * 0.45} ${r * 0.2}v${r * 0.3}c0 ${r * 0.3}-${r * 0.2} ${r * 0.5}-${r * 0.45} ${r * 0.6}-${r * 0.25}-${r * 0.1}-${r * 0.45}-${r * 0.3}-${r * 0.45}-${r * 0.6}v-${r * 0.3}z" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.8"/>`,
+    carbon: Array.from({ length: 10 }, (_, i) => `<path d="M${i * 5 - 4} 0l22 34M${i * 5 + 16} 0l-22 34" stroke="#5f6670" stroke-width="1" opacity="0.7"/>`).join('')
+      + `<path d="M${sx + r * 0.12} ${sy - r * 0.6}l-${r * 0.42} ${r * 0.62}h${r * 0.32}l-${r * 0.2} ${r * 0.6}l${r * 0.48}-${r * 0.75}h-${r * 0.32}z" fill="#ff9800"/>`,
+    pips: Array.from({ length: 64 }, (_, i) => `<circle cx="${cx - r + (i % 8) * r * 0.27 + (Math.floor(i / 8) % 2) * r * 0.135}" cy="${cy - r + Math.floor(i / 8) * r * 0.27}" r="${r * 0.07}" fill="#a5d6a7" opacity="0.85"/>`).join(''),
+    grain: Array.from({ length: 7 }, (_, i) => `<path d="M${cx - r * 1.2} ${cy - r * 0.8 + i * r * 0.27}q${r * 1.2}-${r * 0.25} ${r * 2.4} 0" fill="none" stroke="#f8bbd0" stroke-width="0.9" opacity="0.55"/>`).join(''),
+    star: `<path d="M${sx} ${sy - r * 0.5}l${r * 0.15} ${r * 0.32} ${r * 0.35}.05-${r * 0.26} ${r * 0.24}.07 ${r * 0.35}-${r * 0.31}-${r * 0.17}-${r * 0.31} ${r * 0.17}.07-${r * 0.35}-${r * 0.26}-${r * 0.24} ${r * 0.35}-.05z" fill="#ffd54f"/>`,
+    crown: `<path d="M${sx - r * 0.5} ${sy + r * 0.28}l-${r * 0.06}-${r * 0.58} ${r * 0.3} ${r * 0.26} ${r * 0.26}-${r * 0.45} ${r * 0.26} ${r * 0.45} ${r * 0.3}-${r * 0.26}-${r * 0.06} ${r * 0.58}z" fill="#ffd54f" stroke="#b8860b" stroke-width="0.7"/>`,
+  }[bat.mark] ?? '';
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <defs><clipPath id="${clip}"><path d="${rubberPath}"/></clipPath></defs>
+    <path d="${gripPath}" fill="${bat.handle}" stroke="rgba(0,0,0,0.3)" stroke-width="0.6"/>
+    <path d="M${P(-0.004, top - 0.01)}L${P(-0.004, top - HANDLE.length + 0.01)}M${P(0.004, top - 0.01)}L${P(0.004, top - HANDLE.length + 0.01)}" stroke="rgba(255,255,255,0.18)" stroke-width="0.6"/>
+    <path d="${bladePath}" fill="${bat.blade}"/>
+    <path d="${rubberPath}" fill="${bat.rubber}"/>
+    <g clip-path="url(#${clip})">${marks}</g>
+    <ellipse cx="${cx - r * 0.3}" cy="${cy - r * 0.5}" rx="${r * 0.35}" ry="${r * 0.17}" fill="#fff" opacity="0.18" transform="rotate(-25 ${cx - r * 0.3} ${cy - r * 0.5})"/>
+  </svg>`;
+}
 function batIcon(el, bat) {
-  el.style.setProperty('--blade', bat.blade);
-  el.style.setProperty('--handle', bat.handle);
+  el.innerHTML = batSvg(bat);
 }
 
 function renderSettings() {
@@ -207,7 +252,7 @@ function renderSettings() {
   for (const [id, key, on, off] of [
     ['#set-sound', 'sound', 'Kesan bunyi', 'Senyap'],
     ['#set-ring', 'ring', 'Gelang menunjukkan bila memukul', 'Tiada gelang'],
-    ['#set-guide', 'guide', 'Panduan pukulan di bawah skrin', 'Tiada panduan'],
+    ['#set-guide', 'guide', 'Butang di bawah skrin', 'Leret sahaja'],
   ]) {
     $(id).setAttribute('aria-checked', String(s[key]));
     $(`${id}-hint`).textContent = s[key] ? on : off;
@@ -247,7 +292,7 @@ function showOpponent(id) {
   const reward = BATS.find((b) => b.unlock === id);
   const prev = BOTS[botIndex(id) - 1];
   $('#opp-meta').textContent = unlocked
-    ? `Menang hingga ${number(bot.max)} markah${reward ? ` · Ganjaran: bet ${reward.name}` : ''}`
+    ? `Di ${bot.place} · menang hingga ${number(bot.max)} markah${reward ? ` · ganjaran: bet ${reward.name}` : ''}`
     : `Berkunci: tewaskan ${prev.name} dahulu`;
   $('#rp-opp').classList.toggle('locked', !unlocked);
   $('#btn-play').disabled = !unlocked;
@@ -358,6 +403,7 @@ async function startGame(daily = false) {
   };
   if (DEBUG) window.__pp = { get session() { return session; }, engine };
   if (!daily) recordProgress();
+  scene.setVenue(bot.venue);
   scene.setBot(bot.look);
   scene.setBatDef(batById(s0.bat));
   scene.setMood(0);
@@ -374,6 +420,7 @@ async function startGame(daily = false) {
   if (bot.id === 'raja') av.replaceChildren(icon('crown'));
   else av.textContent = faceLetters(bot);
   $('#intro-name').textContent = bot.name;
+  $('#intro-place').textContent = bot.place;
   $('#intro-style').textContent = bot.style;
   $('#intro-blurb').textContent = bot.blurb;
   $('#intro-tip').textContent = bot.tip;
@@ -588,7 +635,7 @@ function announceServe(server) {
   $('#rp-guide-serve').hidden = !yours;
   const pressure = pointFor(m, PLAYER) ?? pointFor(m, BOT);
   const tag = pressure === 'match' ? ' · Mata perlawanan!' : pressure === 'game' ? ' · Mata set!' : '';
-  if (yours) setStatus(`Servis anda: leret ke atas, ke bawah atau ke sisi${tag}`, pressure ? 'gold' : '');
+  if (yours) setStatus(`Servis anda: ${settings().guide ? 'tekan butang atau leret' : 'leret ke atas, ke bawah atau ke sisi'}${tag}`, pressure ? 'gold' : '');
   else setStatus(`${s.bot.name} membuat servis…${tag}`, pressure ? 'gold' : '');
 }
 
@@ -608,7 +655,7 @@ function showSpin(ball, high) {
   chip.hidden = false;
   // Light up the matching swipes in the guide.
   const good = { high: ['Topspin'], back: ['Loop', 'Tolak'], top: ['Blok', 'Potong'], side: [], flat: ['Topspin'] }[kind];
-  for (const sp of document.querySelectorAll('#rp-guide span')) sp.classList.toggle('on', guide && good.some((g) => sp.textContent.includes(g)));
+  for (const sp of document.querySelectorAll('#rp-guide .rp-pad')) sp.classList.toggle('on', guide && good.some((g) => sp.textContent.includes(g)));
 }
 
 const pan = (x) => clamp(x / TABLE.W, -1, 1) * 0.7;
@@ -652,7 +699,7 @@ function handle(events) {
         playSound('bat', ev.power, { stroke, pan: pan(ev.ball.p.x) });
         if (who === PLAYER) {
           $('#rp-spin').hidden = true;
-          for (const sp of document.querySelectorAll('#rp-guide span')) sp.classList.remove('on');
+          for (const sp of document.querySelectorAll('#rp-guide .rp-pad')) sp.classList.remove('on');
           const big = ev.stroke === 'smash' || ev.stroke === 'loop';
           label(ev.label, { p: ev.ball.p, size: big ? 'big' : '', dy: -70, colour: ev.stroke === 'smash' ? '#ffd54f' : '#ffffff' });
           if (ev.grade) label(ev.grade.label, { p: ev.ball.p, size: 'small', dy: -36, colour: ev.grade.grade === 'perfect' ? '#4ade80' : ev.grade.grade === 'good' ? '#e2e8f0' : '#fca5a5' });
@@ -708,7 +755,7 @@ function handle(events) {
 
 function onPoint(s, ev) {
   $('#rp-spin').hidden = true;
-  for (const sp of document.querySelectorAll('#rp-guide span')) sp.classList.remove('on');
+  for (const sp of document.querySelectorAll('#rp-guide .rp-pad')) sp.classList.remove('on');
   s.longest = Math.max(s.longest, s.shots);
   if (ev.let) {
     setStatus('Let: servis kena jaring, servis semula.');
@@ -788,26 +835,41 @@ function onPointerUp(e) {
   if (session?.pointer?.id === e.pointerId) session.pointer = null;
 }
 
-const KEY_STROKES = { w: 'topspin', e: 'loop', d: 'smash', s: 'tolak', a: 'potong', ' ': 'blok' };
-const KEY_SERVES = { w: { serve: 'laju' }, s: { serve: 'potong' }, a: { serve: 'sisi', spinSide: -1 }, d: { serve: 'sisi', spinSide: 1 }, ' ': { serve: 'biasa' } };
+// Keys follow the buttons' layout (index.html data-key): Q over A S on the left (defence, the
+// serves Biasa, Potong, Sisi kiri), O over K L on the right (attack, Laju, Sisi kanan). Space is
+// also the top-left button (Blok, Biasa).
+
+/** A stroke button: plays at once (the finger landing is the timing), as its key would. */
+function pressPad(b) {
+  const s = session;
+  if (!s || s.phase !== 'play' || s.paused) return;
+  b.classList.add('pressed');
+  setTimeout(() => b.classList.remove('pressed'), 120);
+  if (b.dataset.serve) {
+    if (!s.engine.canServe) return;
+    const side = Number(b.dataset.side || 0);
+    return play({ serve: b.dataset.serve, ...(side ? { spinSide: side } : {}), aim: held * 0.8 });
+  }
+  if (b.dataset.stroke) play({ stroke: b.dataset.stroke, power: 0.6, aim: held * 0.85 });
+}
 
 function onKey(e) {
   if (document.body.dataset.screen !== 'game' || !session || e.ctrlKey || e.metaKey || e.altKey) return;
   if (document.querySelector('dialog[open]')) return;
   const s = session;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (key === 'Escape' || key === 'p') { e.preventDefault(); return s.paused ? resume() : pause(); }
+  // Esc only: P sits next to O (Smash), and a slip mustn't pause a rally.
+  if (key === 'Escape') { e.preventDefault(); return s.paused ? resume() : pause(); }
   if (s.phase === 'intro' && (key === 'Enter' || key === ' ')) { e.preventDefault(); return beginPlay(); }
   if (key === 'ArrowLeft') { held = -1; e.preventDefault(); return; }
   if (key === 'ArrowRight') { held = 1; e.preventDefault(); return; }
   if (s.phase !== 'play' || s.paused || e.repeat) return;
-  if (s.engine.canServe && KEY_SERVES[key]) {
+  // The button with this key in the set showing (the serves when you serve), as if tapped.
+  const pads = s.engine.canServe ? '#rp-guide-serve' : '#rp-guide';
+  const b = document.querySelector(`${pads} .rp-pad[data-key="${key === ' ' ? 'q' : key}"]`);
+  if (b) {
     e.preventDefault();
-    return play({ ...KEY_SERVES[key], aim: held * 0.8 });
-  }
-  if (KEY_STROKES[key]) {
-    e.preventDefault();
-    play({ stroke: KEY_STROKES[key], power: 0.6, aim: held * 0.85 });
+    pressPad(b);
   }
 }
 
@@ -1009,6 +1071,11 @@ function init() {
   $('#res-board').addEventListener('click', () => go('papan'));
   $('#btn-board-back').addEventListener('click', () => go(''));
 
+  for (const b of document.querySelectorAll('.rp-pad')) {
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); unlockSound(); pressPad(b); });
+    b.addEventListener('click', (e) => { if (e.detail === 0) pressPad(b); }); // Enter or Space on the button
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
   const stage = $('#rp-stage');
   stage.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'CANVAS') onPointerDown(e); });
   stage.addEventListener('pointermove', onPointerMove);

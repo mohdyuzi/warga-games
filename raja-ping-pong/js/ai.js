@@ -16,7 +16,7 @@ import { isHigh } from './rules.js';
  */
 export const BOTS = [
   {
-    id: 'amin', name: 'Amin', style: 'Pemula', max: 100,
+    id: 'amin', name: 'Amin', style: 'Pemula', max: 100, venue: 'bilik', place: 'Bilik Rekreasi Kolej',
     blurb: 'Baru belajar. Bola perlahan dan tinggi, kerap tersasar.',
     tip: 'Pastikan bola masuk. Dia akan buat silap sendiri.',
     err: 2.4, reach: 1.45, react: 0.22, power: [0.05, 0.4], spin: 0.55, width: 0.3, smart: 0, vary: 0,
@@ -28,7 +28,7 @@ export const BOTS = [
     look: { shirt: '#43a047', shorts: '#263238', skin: '#c68e5a', hair: '#1b1b1b', band: null, build: [0.97, 0.95], stance: { lean: 0.05, spread: 0.04, near: 0 } },
   },
   {
-    id: 'rosnah', name: 'Cikgu Rosnah', style: 'Penghadang', max: 200,
+    id: 'rosnah', name: 'Cikgu Rosnah', style: 'Penghadang', max: 200, venue: 'sekolah', place: 'Dewan Sekolah',
     blurb: 'Blok setiap bola dengan tenang. Jarang menyerang, jarang tersilap.',
     tip: 'Dia pulangkan kelajuan anda. Ubah arah ke sudut dan jangan tergesa-gesa.',
     err: 1.75, reach: 2.5, react: 0.14, power: [0.3, 0.6], spin: 0.8, width: 0.72, smart: 0.35, vary: 0,
@@ -40,7 +40,7 @@ export const BOTS = [
     look: { shirt: '#1e88e5', shorts: '#1a237e', skin: '#d9a173', hair: null, band: null, tudung: '#5e35b1', tudungInner: '#f2b950', tudungWrap: '#c48b9f', build: [0.95, 1.06], stance: { lean: 0.12, spread: 0.07, near: 0.18 }, face: { glasses: true } },
   },
   {
-    id: 'danial', name: 'Danial', style: 'Pemukul', max: 300,
+    id: 'danial', name: 'Danial', style: 'Pemukul', max: 300, venue: 'taman', place: 'Gelanggang Taman',
     blurb: 'Pukulan rata yang laju. Bola tinggi pasti direjam.',
     tip: 'Beri bola rendah berputar bawah (Tolak, Potong). Bola tinggi akan dismash!',
     err: 0.85, reach: 2.4, react: 0.13, power: [0.65, 1], spin: 0.45, width: 0.6, smart: 0.2, vary: 0,
@@ -52,7 +52,7 @@ export const BOTS = [
     look: { shirt: '#e53935', shorts: '#212121', skin: '#b97a4a', hair: '#2b1d14', band: '#ffffff', build: [1.08, 1.02], stance: { lean: 0.3, spread: 0.12, near: 0.08 } },
   },
   {
-    id: 'kassim', name: 'Pak Cik Kassim', style: 'Pemotong', max: 400,
+    id: 'kassim', name: 'Pak Cik Kassim', style: 'Pemotong', max: 400, venue: 'balai', place: 'Balai Raya Kampung',
     blurb: 'Berdiri jauh dan memotong dengan putaran bawah yang berat.',
     tip: 'Pukulan rata akan tersangkut di jaring. Loop bola potong dia, dan sabar. Awas potongan tanpa putaran!',
     err: 1.15, reach: 2.7, react: 0.12, power: [0.4, 0.8], spin: 1.15, width: 0.6, smart: 0.3, vary: 0.22,
@@ -64,7 +64,7 @@ export const BOTS = [
     look: { shirt: '#fbc02d', shorts: '#3e2723', skin: '#c48a5c', hair: '#e0e0e0', band: null, songkok: true, build: [0.9, 1.18], stance: { lean: 0.4, spread: 0.2, near: -0.35 }, face: { moustache: true } },
   },
   {
-    id: 'meiling', name: 'Mei Ling', style: 'Peloop', max: 550,
+    id: 'meiling', name: 'Mei Ling', style: 'Peloop', max: 550, venue: 'kelab', place: 'Kelab Ping Pong',
     blurb: 'Loop berputar atas yang berat dan menjunam.',
     tip: 'Blok atau potong loop dia. Tolak pendek supaya dia tidak dapat loop.',
     err: 0.95, reach: 2.8, react: 0.11, power: [0.55, 0.95], spin: 1.1, width: 0.62, smart: 0.4, vary: 0.1,
@@ -76,7 +76,7 @@ export const BOTS = [
     look: { shirt: '#8e24aa', shorts: '#212121', skin: '#e8b98f', hair: '#111111', band: null, ponytail: true, build: [0.95, 0.9], stance: { lean: 0.24, spread: 0.15, near: -0.2 } },
   },
   {
-    id: 'arjun', name: 'Arjun', style: 'Serba Boleh', max: 750,
+    id: 'arjun', name: 'Arjun', style: 'Serba Boleh', max: 750, venue: 'dewan', place: 'Dewan Sukan Universiti',
     blurb: 'Seimbang: menyerang dan bertahan sama baik.',
     tip: 'Ubah putaran dan arah. Cari bola tinggi untuk smash.',
     err: 0.85, reach: 3, react: 0.1, power: [0.45, 0.9], spin: 1, width: 0.7, smart: 0.55, vary: 0.15,
@@ -88,7 +88,7 @@ export const BOTS = [
     look: { shirt: '#00897b', shorts: '#263238', skin: '#8d5a3b', hair: '#1b1b1b', band: '#fdd835', build: [1.02, 1.0], stance: { lean: 0.2, spread: 0.1, near: 0 } },
   },
   {
-    id: 'raja', name: 'Sang Raja', style: 'Juara', max: 1000,
+    id: 'raja', name: 'Sang Raja', style: 'Juara', max: 1000, venue: 'arena', place: 'Arena Kejohanan',
     blurb: 'Juara bertahan. Meletak bola dengan bijak dan mengubah putaran setiap kali.',
     tip: 'Tiada kelemahan yang jelas. Hanya pukulan tepat masa ke sudut tajam yang menang.',
     err: 0.8, reach: 3.4, react: 0.08, power: [0.55, 1], spin: 1.12, width: 0.82, smart: 0.85, vary: 0.25,
