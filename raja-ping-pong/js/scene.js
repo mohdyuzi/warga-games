@@ -298,7 +298,7 @@ function makeBot() {
     skin: new THREE.MeshStandardMaterial({ color: 0xc68e5a, roughness: 0.7 }),
     hair: new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.8 }),
     shoe: new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.6 }),
-    extra: new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.35, metalness: 0.5 }),
+    extra: new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.35, metalness: 0.5, side: THREE.DoubleSide }),
     eye: new THREE.MeshBasicMaterial({ color: 0x111111 }),
   };
   const legs = [-1, 1].map((s) => {
@@ -336,7 +336,8 @@ function makeBot() {
   band.position.y = 0.035;
   head.add(band);
   const tudung = new THREE.Group();
-  const scarf = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.extra);
+  // Open at the front (+z is phi = π/2), so the tudung frames the face rather than hiding it.
+  const scarf = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 16, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, Math.PI * 0.62), mats.extra);
   scarf.rotation.x = -0.15;
   const drape = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.3, 20, 1, true), mats.extra);
   drape.position.y = -0.16;
@@ -361,6 +362,27 @@ function makeBot() {
   pony.scale.y = 1.6;
   head.add(pony);
   body.add(head);
+  // Face details: glasses, a moustache, a beard (each bot shows its own; setLook).
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4 });
+  const glasses = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const lens = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.0055, 6, 18), frameMat);
+    lens.position.set(s * 0.043, 0.015, 0.108);
+    glasses.add(lens);
+  }
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.006), frameMat);
+  bridge.position.set(0, 0.02, 0.112);
+  glasses.add(bridge);
+  head.add(glasses);
+  const moustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.05, 4, 8), mats.hair);
+  moustache.rotation.z = Math.PI / 2;
+  moustache.position.set(0, -0.04, 0.108);
+  head.add(moustache);
+  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), mats.hair);
+  beard.scale.set(1.25, 0.85, 0.75);
+  beard.position.set(0, -0.08, 0.055);
+  head.add(beard);
+
   // Arms: the bat arm reaches for the bat (stretched to it); the other swings for balance.
   const shoulderR = new THREE.Group();
   shoulderR.position.set(-0.2, 1.3, 0); // the bot's right hand is on our left
@@ -376,14 +398,40 @@ function makeBot() {
   const sleeveL = sleeve.clone();
   shoulderR.add(sleeve);
   shoulderL.add(sleeveL);
+  // Everything above the hips in one group, pivoting at the hips (a stance leans it forward).
+  const HIP = 0.82;
+  const upper = new THREE.Group();
+  upper.position.y = HIP;
+  for (const part of [torso, head, shoulderR, shoulderL]) {
+    part.position.y -= HIP;
+    upper.add(part);
+  }
+  body.add(upper);
   // A soft shadow under the feet.
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2;
   blob.position.y = 0.003;
   root.add(blob);
   root.userData = {
-    body, head, legs, shoulderR, armR, shoulderL,
+    body, head, legs, shoulderR, armR, shoulderL, upper, lean: 0, drop: 0, near: 0,
     setLook(look) {
+      // Build: taller or shorter, broader or slimmer; the head keeps its size.
+      const [tall, wide] = look.build ?? [1, 1];
+      body.scale.set(wide, tall, wide);
+      head.scale.set(1 / wide, 1 / tall, 1 / wide);
+      blob.scale.setScalar(wide);
+      // Stance: lean in from the hips, feet apart (the body drops so they stay on the floor),
+      // and how close to the table they stand.
+      const st = { lean: 0, spread: 0, near: 0, ...look.stance };
+      upper.rotation.x = st.lean;
+      for (const [i, s] of [[0, -1], [1, 1]]) legs[i].rotation.z = s * st.spread;
+      root.userData.lean = st.lean;
+      root.userData.drop = 0.83 * (1 - Math.cos(st.spread)) * tall;
+      root.userData.near = st.near;
+      const face = look.face ?? {};
+      glasses.visible = Boolean(face.glasses);
+      moustache.visible = Boolean(face.moustache);
+      beard.visible = Boolean(face.beard);
       mats.shirt.color.set(look.shirt);
       mats.shorts.color.set(look.shorts);
       mats.skin.color.set(look.skin);
@@ -528,7 +576,8 @@ export function createScene(stage, opts) {
   const bats = [makeBat({ blade: '#c99a5d', handle: '#8d5b2c' }, true), makeBat({ blade: '#c99a5d', handle: '#3e2723' })];
   scene.add(...bats);
   const bot = makeBot();
-  bot.position.set(0, 0, -(TABLE.L + 0.75));
+  const BOT_Z = -(TABLE.L + 0.75);
+  bot.position.set(0, 0, BOT_Z);
   scene.add(bot);
 
   // ---------- camera ----------
@@ -683,8 +732,8 @@ export function createScene(stage, opts) {
     if (state.mood > 0) jump = Math.max(0, Math.sin(state.moodT * 9)) * 0.12; // cheering
     if (state.mood < 0) lean = 0.25; // head down
     state.moodT += dt;
-    u.body.position.y = bob + jump - 0.06;
-    u.head.rotation.x = lean;
+    u.body.position.y = bob + jump - 0.06 - u.drop;
+    u.head.rotation.x = lean - u.lean * 0.7; // a leaning bot still looks at the ball
     u.legs[0].rotation.x = moving ? Math.sin(tSince * 18) * 0.35 : 0.12;
     u.legs[1].rotation.x = moving ? -Math.sin(tSince * 18) * 0.35 : -0.12;
     u.shoulderL.rotation.z = state.mood > 0 ? 2.6 : 0.35 + Math.sin(tSince * 3) * 0.05;
@@ -796,7 +845,10 @@ export function createScene(stage, opts) {
       state.swing = swings;
     },
     setBatDef(def) { bats[0].userData.setDef(def); },
-    setBot(look) { bot.userData.setLook(look); },
+    setBot(look) {
+      bot.userData.setLook(look);
+      bot.position.z = BOT_Z + bot.userData.near;
+    },
     setBotX(x) { state.botX = x; },
     /** +1 cheering, −1 sulking, 0 ready. */
     setMood(m) { state.mood = m; state.moodT = 0; },

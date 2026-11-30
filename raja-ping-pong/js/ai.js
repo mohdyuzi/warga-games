@@ -25,7 +25,7 @@ export const BOTS = [
       back: { tolak: 4, topspin: 3, blok: 2 }, top: { blok: 5, tolak: 2, topspin: 1 }, any: { topspin: 3, tolak: 3, blok: 3 },
     },
     serves: { biasa: 6, potong: 1 },
-    look: { shirt: '#43a047', shorts: '#263238', skin: '#c68e5a', hair: '#1b1b1b', band: null },
+    look: { shirt: '#43a047', shorts: '#263238', skin: '#c68e5a', hair: '#1b1b1b', band: null, build: [0.97, 0.95], stance: { lean: 0.05, spread: 0.04, near: 0 } },
   },
   {
     id: 'rosnah', name: 'Cikgu Rosnah', style: 'Penghadang', max: 200,
@@ -37,7 +37,7 @@ export const BOTS = [
       back: { tolak: 7, blok: 1 }, top: { blok: 10 }, any: { blok: 8, tolak: 2 },
     },
     serves: { potong: 4, biasa: 3 },
-    look: { shirt: '#1e88e5', shorts: '#1a237e', skin: '#d9a173', hair: null, band: null, tudung: '#5e35b1' },
+    look: { shirt: '#1e88e5', shorts: '#1a237e', skin: '#d9a173', hair: null, band: null, tudung: '#5e35b1', build: [0.95, 1.06], stance: { lean: 0.12, spread: 0.07, near: 0.18 }, face: { glasses: true } },
   },
   {
     id: 'danial', name: 'Danial', style: 'Pemukul', max: 300,
@@ -49,7 +49,7 @@ export const BOTS = [
       back: { topspin: 4, loop: 3, tolak: 3 }, top: { topspin: 7, blok: 2 }, any: { topspin: 8, smash: 1 },
     },
     serves: { laju: 5, biasa: 2 },
-    look: { shirt: '#e53935', shorts: '#212121', skin: '#b97a4a', hair: '#2b1d14', band: '#ffffff' },
+    look: { shirt: '#e53935', shorts: '#212121', skin: '#b97a4a', hair: '#2b1d14', band: '#ffffff', build: [1.08, 1.02], stance: { lean: 0.3, spread: 0.12, near: 0.08 } },
   },
   {
     id: 'kassim', name: 'Pak Cik Kassim', style: 'Pemotong', max: 400,
@@ -61,7 +61,7 @@ export const BOTS = [
       back: { tolak: 5, potong: 5 }, top: { potong: 10 }, any: { potong: 7, tolak: 3 },
     },
     serves: { potong: 6, sisi: 2 },
-    look: { shirt: '#fbc02d', shorts: '#3e2723', skin: '#c48a5c', hair: '#e0e0e0', band: null, songkok: true },
+    look: { shirt: '#fbc02d', shorts: '#3e2723', skin: '#c48a5c', hair: '#e0e0e0', band: null, songkok: true, build: [0.9, 1.18], stance: { lean: 0.4, spread: 0.2, near: -0.35 }, face: { moustache: true } },
   },
   {
     id: 'meiling', name: 'Mei Ling', style: 'Peloop', max: 550,
@@ -73,7 +73,7 @@ export const BOTS = [
       back: { loop: 9, tolak: 1 }, top: { loop: 5, topspin: 3, blok: 2 }, any: { loop: 6, topspin: 3 },
     },
     serves: { potong: 3, laju: 2, sisi: 2 },
-    look: { shirt: '#8e24aa', shorts: '#212121', skin: '#e8b98f', hair: '#111111', band: null, ponytail: true },
+    look: { shirt: '#8e24aa', shorts: '#212121', skin: '#e8b98f', hair: '#111111', band: null, ponytail: true, build: [0.95, 0.9], stance: { lean: 0.24, spread: 0.15, near: -0.2 } },
   },
   {
     id: 'arjun', name: 'Arjun', style: 'Serba Boleh', max: 750,
@@ -85,7 +85,7 @@ export const BOTS = [
       back: { loop: 6, tolak: 3, potong: 1 }, top: { topspin: 4, blok: 3, potong: 1, loop: 2 }, any: { topspin: 4, loop: 2, tolak: 2, blok: 2 },
     },
     serves: { potong: 3, laju: 2, sisi: 3, biasa: 1 },
-    look: { shirt: '#00897b', shorts: '#263238', skin: '#8d5a3b', hair: '#1b1b1b', band: '#fdd835' },
+    look: { shirt: '#00897b', shorts: '#263238', skin: '#8d5a3b', hair: '#1b1b1b', band: '#fdd835', build: [1.02, 1.0], stance: { lean: 0.2, spread: 0.1, near: 0 } },
   },
   {
     id: 'raja', name: 'Sang Raja', style: 'Juara', max: 1000,
@@ -97,7 +97,7 @@ export const BOTS = [
       back: { loop: 7, tolak: 3 }, top: { topspin: 4, blok: 3, loop: 3 }, any: { loop: 4, topspin: 3, tolak: 2, potong: 1 },
     },
     serves: { potong: 4, sisi: 3, laju: 3 },
-    look: { shirt: '#212121', shorts: '#111111', skin: '#c08457', hair: '#1b1b1b', band: '#ffd54f', crown: true },
+    look: { shirt: '#212121', shorts: '#111111', skin: '#c08457', hair: '#1b1b1b', band: '#ffd54f', crown: true, build: [1.06, 1.08], stance: { lean: 0.18, spread: 0.1, near: -0.05 }, face: { beard: true, moustache: true } },
   },
 ];
 export const botById = (id) => BOTS.find((b) => b.id === id) ?? BOTS[0];
