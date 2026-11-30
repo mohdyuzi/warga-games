@@ -410,7 +410,7 @@ async function startGame(daily = false) {
   scene.clearTrail();
   scene.start();
   $('#sb-bot-name').textContent = bot.name.replace(/^(Cikgu|Pak Cik|Sang) /, '');
-  $('#sb-you-name').textContent = loadProfile()?.nickname ?? 'Anda';
+  fitName($('#sb-you-name'), loadProfile()?.nickname ?? 'Anda');
   renderScore();
   $('#rp-rally').hidden = true;
   $('#rp-spin').hidden = true;
@@ -614,6 +614,17 @@ function label(text, { p = null, at = null, size = '', colour = '#ffffff', dy = 
   el.style.color = colour;
   $('#rp-labels').append(el);
   setTimeout(() => el.remove(), 1500);
+}
+
+/**
+ * A name on the scoreboard: in full if it fits, else just the first name ("Nurul", not
+ * "Nurul …"); the full name stays in its title and in what's read aloud.
+ */
+function fitName(el, full) {
+  el.dataset.full = full;
+  el.title = full;
+  el.textContent = full;
+  if (el.scrollWidth > el.clientWidth + 1) el.textContent = full.split(/\s+/)[0];
 }
 
 function renderScore(bump = null) {
@@ -1105,6 +1116,7 @@ function init() {
   window.addEventListener('appswargaDeactivated', pause);
   window.addEventListener('blur', () => { if (!DEBUG) pause(); });
   window.addEventListener('hashchange', route);
+  window.addEventListener('resize', () => { const el = $('#sb-you-name'); if (el.dataset.full) fitName(el, el.dataset.full); });
   if (!storeGet(K.seenHelp, false)) {
     storeSet(K.seenHelp, true);
     help();

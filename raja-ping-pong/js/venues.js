@@ -425,7 +425,7 @@ const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.7, ...o });
 
 /** A small builder: adds meshes to `group` with a position, a turn and shadows. */
 function kit(group) {
-  const add = (geo, mat, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, cast = true, receive = false, overhead = false } = {}) => {
+  const add = (geo, mat, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, cast = true, receive = false, overhead = false, extra = false } = {}) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
     m.rotation.set(rx, ry, rz);
@@ -434,6 +434,8 @@ function kit(group) {
     // Hung from the ceiling: hidden when the camera is above it (scene.js), so it never hangs
     // between the camera and the table.
     if (overhead) m.userData.overhead = true;
+    // Nice but not needed: dropped when a slow phone steps its quality right down (scene.js).
+    if (extra) m.userData.extra = true;
     group.add(m);
     return m;
   };
@@ -638,7 +640,7 @@ function taman(group) {
     const map = fm.clone();
     map.needsUpdate = true;
     map.repeat.set(2, h / 3);
-    add(new THREE.BoxGeometry(5, h, 3), std({ map, roughness: 0.9 }), { x, y: h / 2, z, cast: false });
+    add(new THREE.BoxGeometry(5, h, 3), std({ map, roughness: 0.9 }), { x, y: h / 2, z, cast: false, extra: true });
   }
   // The sky: a big dome, blue above to pale at the horizon.
   const [c, cg] = canvas(16, 256);
@@ -679,6 +681,7 @@ function balai(group) {
   add(new THREE.ConeGeometry(0.16, 0.12, 12, 1, true), std({ color: 0x3a3a3a, side: THREE.DoubleSide }), { y: R.h - 1.17, z: 0, cast: false, overhead: true });
   const bulb = new THREE.PointLight(0xffc880, 3.2, 7, 1.6);
   bulb.position.set(0, R.h - 1.3, 0);
+  bulb.userData.extra = true;
   group.add(bulb);
   plant(add, R.x - 0.5, R.back + 0.5);
   group.userData.tick = (dt) => { blades.rotation.y += dt * 4; };
@@ -704,6 +707,7 @@ function kelab(group, { makeTable }) {
     t.position.set(sx * 4.1, 0, -1.2);
     t.rotation.y = Math.PI / 2;
     t.scale.setScalar(0.85);
+    t.userData.extra = true;
     group.add(t);
   }
   flat(scoreboard(), 0.8, 0.5, { x: 1.9, y: 1.75, z: B });
@@ -768,7 +772,7 @@ function arena(group) {
   add(new THREE.PlaneGeometry(9, 14), std({ map: court, roughness: 0.85 }), { rx: -Math.PI / 2, cast: false, receive: true });
   add(new THREE.PlaneGeometry(60, 60), std({ color: 0x1a1c24, roughness: 0.9 }), { rx: -Math.PI / 2, y: -0.002, cast: false });
   // A pool of light round the table.
-  add(new THREE.PlaneGeometry(7, 9), new THREE.MeshBasicMaterial({ map: lightPool(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), { rx: -Math.PI / 2, y: 0.004, cast: false });
+  add(new THREE.PlaneGeometry(7, 9), new THREE.MeshBasicMaterial({ map: lightPool(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), { rx: -Math.PI / 2, y: 0.004, cast: false, extra: true });
   // Surrounds round the court, the names towards their outer ends on the two behind the table.
   const panelMat = [surround('RAJA PING PONG'), surround('ARKED WARGA')].map((map) => std({ map, roughness: 0.6 }));
   const farMat = [surround('ARKED WARGA', 0.36), surround('RAJA PING PONG', 0.64)].map((map) => std({ map, roughness: 0.6, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.25 }));
@@ -792,7 +796,7 @@ function arena(group) {
     const from = new THREE.Vector3(x, 7, z), to = new THREE.Vector3(x * 0.15, 0.8, z * 0.15);
     const len = from.distanceTo(to);
     // Narrow at the lamp (the cylinder's top), wide where it meets the table.
-    const cone = add(new THREE.CylinderGeometry(0.12, 1.2, len, 20, 1, true), beam, { cast: false });
+    const cone = add(new THREE.CylinderGeometry(0.12, 1.2, len, 20, 1, true), beam, { cast: false, extra: true });
     cone.position.copy(from).add(to).multiplyScalar(0.5);
     cone.quaternion.setFromUnitVectors(UP, from.clone().sub(to).normalize());
     add(new THREE.CylinderGeometry(0.22, 0.28, 0.3, 12), std({ color: 0x222222, emissive: 0xfff2d0, emissiveIntensity: 0.4 }), { x, y: 7.1, z, cast: false });
@@ -801,7 +805,7 @@ function arena(group) {
   const flashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false });
   const flashes = [];
   for (let i = 0; i < 6; i++) {
-    const f = add(new THREE.CircleGeometry(0.12, 10), flashMat.clone(), { cast: false });
+    const f = add(new THREE.CircleGeometry(0.12, 10), flashMat.clone(), { cast: false, extra: true });
     flashes.push({ m: f, t: Math.random() * 3 });
   }
   const place = (f) => {

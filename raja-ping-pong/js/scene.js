@@ -355,6 +355,36 @@ function makeBot() {
   fringe.rotation.set(1.05, 0, 1.0);
   hair.add(cap, fringe);
   head.add(hair);
+  // Long hair: down the back past the shoulders (a faceted half-shell behind the head, widening
+  // as it falls) and a lock either side of the face to the jaw.
+  const longHair = new THREE.Group();
+  // (A cylinder's front, +z, is theta 0: the opening, 2 radians wide, is left there for the face.)
+  const fall = mesh(new THREE.CylinderGeometry(0.108, 0.135, 0.34, 9, 2, true, 1.0, Math.PI * 2 - 2.0), mats.hair);
+  fall.material.side = THREE.DoubleSide;
+  fall.position.set(0, -0.11, -0.012);
+  fall.scale.z = 0.9;
+  longHair.add(fall);
+  for (const sx of [-1, 1]) {
+    const lock = mesh(new THREE.BoxGeometry(0.035, 0.17, 0.05), mats.hair);
+    lock.position.set(sx * 0.092, -0.04, 0.035);
+    lock.rotation.z = sx * 0.08;
+    longHair.add(lock);
+  }
+  head.add(longHair);
+  // Two ponytails (pigtails): one each side behind the ears, hanging down and a little out,
+  // each with a coloured hair tie.
+  const pigtails = new THREE.Group();
+  const tieMat = facet(0xf06292);
+  for (const sx of [-1, 1]) {
+    const tie = mesh(new THREE.TorusGeometry(0.022, 0.009, 4, 8), tieMat, false);
+    tie.position.set(sx * 0.098, 0.015, -0.05);
+    tie.rotation.set(Math.PI / 2, 0, sx * 0.5);
+    const tail = mesh(new THREE.ConeGeometry(0.042, 0.21, 6), mats.hair);
+    tail.position.set(sx * 0.13, -0.085, -0.06);
+    tail.rotation.set(Math.PI - 0.12, 0, -sx * 0.32); // the wide end at the tie, the tip below
+    pigtails.add(tie, tail);
+  }
+  head.add(pigtails);
   const pony = mesh(new THREE.ConeGeometry(0.045, 0.2, 5), mats.hair);
   pony.position.set(0, -0.02, -0.12);
   pony.rotation.x = Math.PI - 0.35;
@@ -462,6 +492,9 @@ function makeBot() {
       }
       hair.visible = Boolean(look.hair) && !look.tudung && !look.songkok;
       pony.visible = Boolean(look.ponytail);
+      pigtails.visible = Boolean(look.pigtails) && hair.visible;
+      if (look.ties) pastel(tieMat.color, look.ties, { k: 0.2 });
+      longHair.visible = Boolean(look.longHair) && hair.visible;
       band.visible = Boolean(look.band) && !look.crown;
       tudung.visible = Boolean(look.tudung);
       songkok.visible = Boolean(look.songkok);
@@ -561,6 +594,7 @@ export function createScene(stage, opts) {
     }
     venue = buildVenue(id, { makeTable });
     scene.add(venue);
+    applyExtras();
     const L = VENUE_LIGHT[id] ?? VENUE_LIGHT.bilik;
     scene.background.set(L.bg);
     scene.fog.color.set(L.bg);
@@ -881,11 +915,16 @@ export function createScene(stage, opts) {
   // first to 1 pixel a CSS pixel, then without shadows (the ball keeps its own); never back up.
   let quality = 0;
   const frameTimes = [];
+  /** At the lowest quality, the place's extras (beams, flashes, a lamp's light, spare tables) go. */
+  function applyExtras() {
+    venue?.traverse((o) => { if (o.userData.extra) o.visible = quality < 2; });
+  }
   function setQuality(level) {
     quality = level;
     renderer.setPixelRatio(level >= 1 ? 1 : SHARP);
     renderer.shadowMap.enabled = level < 2;
     key.castShadow = level < 2;
+    applyExtras();
     scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
     resize();
   }

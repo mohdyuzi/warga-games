@@ -37,7 +37,7 @@ export const BOTS = [
       back: { tolak: 7, blok: 1 }, top: { blok: 10 }, any: { blok: 8, tolak: 2 },
     },
     serves: { potong: 4, biasa: 3 },
-    look: { shirt: '#1e88e5', shorts: '#1a237e', skin: '#d9a173', hair: null, band: null, tudung: '#5e35b1', tudungInner: '#f2b950', tudungWrap: '#c48b9f', build: [0.95, 1.06], stance: { lean: 0.12, spread: 0.07, near: 0.18 }, face: { glasses: true } },
+    look: { shirt: '#1e88e5', shorts: '#1a237e', skin: '#d9a173', hair: '#2b1a12', longHair: true, band: null, build: [0.95, 1.06], stance: { lean: 0.12, spread: 0.07, near: 0.18 }, face: { glasses: true } },
   },
   {
     id: 'danial', name: 'Danial', style: 'Pemukul', max: 300, venue: 'taman', place: 'Gelanggang Taman',
@@ -73,7 +73,7 @@ export const BOTS = [
       back: { loop: 9, tolak: 1 }, top: { loop: 5, topspin: 3, blok: 2 }, any: { loop: 6, topspin: 3 },
     },
     serves: { potong: 3, laju: 2, sisi: 2 },
-    look: { shirt: '#8e24aa', shorts: '#212121', skin: '#e8b98f', hair: '#111111', band: null, ponytail: true, build: [0.95, 0.9], stance: { lean: 0.24, spread: 0.15, near: -0.2 } },
+    look: { shirt: '#8e24aa', shorts: '#212121', skin: '#e8b98f', hair: '#111111', band: null, pigtails: true, ties: '#f06292', build: [0.95, 0.9], stance: { lean: 0.24, spread: 0.15, near: -0.2 } },
   },
   {
     id: 'arjun', name: 'Arjun', style: 'Serba Boleh', max: 750, venue: 'dewan', place: 'Dewan Sukan Universiti',
