@@ -422,14 +422,17 @@ function swingPose(stroke, phase) {
 
 /**
  * opts: topInset() / bottomInset(): px of the stage covered by the bar and HUD · onFrame(dt):
- * called before each frame is drawn, with dt in real seconds.
+ * called before each frame is drawn, with dt in real seconds; returns the game's dt, or null
+ * while paused (then the hall is drawn only now and then).
  */
 export function createScene(stage, opts) {
   const { topInset = () => 0, bottomInset = () => 0, onFrame = () => {} } = opts;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // Sharp phones skip antialiasing (their pixels hide the edges); at most 1.5 pixels a CSS pixel.
+  const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
+  const SHARP = Math.min(devicePixelRatio || 1, 1.5);
+  renderer.setPixelRatio(SHARP);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -717,13 +720,38 @@ export function createScene(stage, opts) {
 
   function draw() { renderer.render(scene, camera); }
 
-  let running = false, raf = 0, last = 0;
+  // Adaptive quality, as in Kejar Lapan: if play runs slow (over ~22 ms a frame), step down,
+  // first to 1 pixel a CSS pixel, then without shadows (the ball keeps its own); never back up.
+  let quality = 0;
+  const frameTimes = [];
+  function setQuality(level) {
+    quality = level;
+    renderer.setPixelRatio(level >= 1 ? 1 : SHARP);
+    renderer.shadowMap.enabled = level < 2;
+    key.castShadow = level < 2;
+    scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+    resize();
+  }
+
+  let running = false, raf = 0, last = 0, idle = 0;
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
-    const dtGame = onFrame(dt) ?? 0;
-    drawBall(dtGame);
+    const dtGame = onFrame(dt);
+    // Paused (onFrame gives null): nothing moves, so draw only now and then.
+    if (dtGame === null) {
+      if (idle++ % 10) return;
+    } else idle = 0;
+    if (dtGame > 0 && quality < 2) {
+      frameTimes.push(dt);
+      if (frameTimes.length >= 90) {
+        const avg = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
+        frameTimes.length = 0;
+        if (avg > 0.022) setQuality(quality + 1);
+      }
+    }
+    drawBall(dtGame ?? 0);
     drawBats();
     drawBot(dt);
     drawTiming();

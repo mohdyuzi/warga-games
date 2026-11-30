@@ -785,6 +785,5 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   swings, cheers and sulks; your bat swings each stroke's shape. Synthesised sounds
   (`js/sound.js`): the ball on the table and off the bat (a crack for a smash), the net, the
   crowd. **Gelang masa**, **Panduan leret** and **Bunyi** can be switched off.
-- **Offline**: a service worker (`raja-ping-pong/sw.js`, network first, so updates and the version
-  button's reload still come through) keeps the game's files for play without a connection; the
-  board needs one. `?debug` exposes `window.__pp`; `?debug=auto` lets a bot play for you.
+- `?debug` exposes `window.__pp`, and `?debug=auto` lets a bot play for you; a debug match is a
+  test, so it scores nothing and unlocks nothing.

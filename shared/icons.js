@@ -4,7 +4,8 @@
 //
 //   heart, clock, person (a hand up), trophy, angry, dizzy, house, flag, key, dice,
 //   laju (a bolt), teh (a cup of teh tarik), phone; and everyday objects, in colour:
-//   kunci, jam, payung, gunting, buku, loceng, kamera, cawan, pensel, kasut, topi, botol
+//   kunci, jam, payung, gunting, buku, loceng, kamera, cawan, pensel, kasut, topi, botol;
+//   crown, lock, bat (a table-tennis bat)
 //
 // On the page: <svg class="ico ico-<name>">, sized by base.css (`.ico`: 1.15em). A part's
 // fill or stroke 'color' is the icon's own colour, given as the svg's presentation
@@ -224,6 +225,31 @@ export const ICONS = {
       { d: 'M7 12.4h10v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z', fill: '#8fcdef' },
       { d: 'M7 14.2h10v3H7z', fill: '#ffffff' },
       { d: 'M9.4 8.6v2', stroke: '#ffffff', width: 1.2 },
+    ],
+  },
+  crown: {
+    color: '#ffc531',
+    parts: [
+      { d: 'M3 8.4l4.6 3.7L12 4.4l4.4 7.7L21 8.4l-1.9 9.4H4.9z', fill: 'color', stroke: '#a86d00', width: 1.4 },
+      { d: 'M4.9 17.8h14.2v2.6H4.9z', fill: 'color', stroke: '#a86d00', width: 1.4 },
+      { d: 'M10.6 14.2a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0z', fill: '#e53935' },
+      { d: 'M2 8.4a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM11 4.4a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM20 8.4a1 1 0 1 0 2 0a1 1 0 1 0-2 0z', fill: 'color', stroke: '#a86d00', width: 0.8 },
+    ],
+  },
+  lock: {
+    color: '#8a8f99',
+    parts: [
+      { d: 'M7.6 10.6V8.2a4.4 4.4 0 0 1 8.8 0v2.4', stroke: 'color', width: 2.2 },
+      { d: 'M6.6 10.6h10.8a1.6 1.6 0 0 1 1.6 1.6v7.2a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 19.4v-7.2a1.6 1.6 0 0 1 1.6-1.6z', fill: 'color' },
+      { d: 'M12 13.4a1.4 1.4 0 0 0-.8 2.6v1.8h1.6V16a1.4 1.4 0 0 0-.8-2.6z', fill: '#fff' },
+    ],
+  },
+  bat: {
+    color: '#e53935',
+    parts: [
+      { d: 'M13.2 15.4l2.2-2.2 6 6a1.55 1.55 0 0 1-2.2 2.2z', fill: '#c98247', stroke: '#8a5a33', width: 1 },
+      { d: 'M2.6 9.4a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0-13.6 0z', fill: 'color', stroke: 'rgba(0,0,0,0.25)', width: 1.2 },
+      { d: 'M17.4 4.6a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0-4.2 0z', fill: '#fff', stroke: '#c9c9c9', width: 0.9 },
     ],
   },
   phone: {

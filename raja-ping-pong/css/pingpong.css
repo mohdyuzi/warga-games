@@ -37,11 +37,16 @@
 .rp-ladder button[aria-checked='true'] { background: var(--track); color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
 .rp-ladder button.locked .rp-av { filter: grayscale(1) brightness(0.8); opacity: 0.45; }
 .rp-ladder button.locked::after {
-  content: '🔒';
+  content: '';
   position: absolute;
   top: 2px;
   right: 2px;
-  font-size: 0.62rem;
+  width: 12px;
+  height: 12px;
+  background: var(--muted);
+  -webkit-mask: var(--lock) center / contain no-repeat;
+  mask: var(--lock) center / contain no-repeat;
+  --lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.6 10.6V8.2a4.4 4.4 0 0 1 8.8 0v2.4' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3Cpath d='M6.6 10.6h10.8a1.6 1.6 0 0 1 1.6 1.6v7.2a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 19.4v-7.2a1.6 1.6 0 0 1 1.6-1.6z'/%3E%3C/svg%3E");
 }
 .rp-ladder button.beaten::after {
   content: '✓';
@@ -374,7 +379,12 @@ body.no-guide .rp-guide { display: none; }
   font-weight: 600;
   animation: rise 0.4s both ease-out;
 }
-.rp-unlock > span:first-child { font-size: 1.4rem; }
+.rp-unlock > span:first-child { font-size: 1.4rem; display: grid; place-items: center; }
+.rp-av .ico { width: 62%; height: 62%; }
+.rp-crowned .ico { vertical-align: -0.2em; }
+/* Read aloud with the status line, not shown: the score after a point. */
+.help-keys { margin: 10px 0 0; font-size: 0.82rem; color: var(--muted); }
+.rp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-height: 640px) {
   .rp-guide span { min-width: 44px; }

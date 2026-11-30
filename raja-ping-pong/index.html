@@ -32,6 +32,8 @@
   <link rel="modulepreload" href="../shared/config.js">
   <link rel="modulepreload" href="../shared/board.js">
   <link rel="modulepreload" href="../shared/reload.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <link rel="modulepreload" href="../shared/icons.js">
   <!-- modulepreload:end -->
   <script type="module" src="js/main.js"></script>
 </head>
@@ -65,7 +67,7 @@
         <h1>Raja Ping Pong</h1>
         <p>Tewaskan tujuh lawan, setiap seorang dengan gaya sendiri, dan rebut takhta.</p>
       </div>
-      <p class="rp-crowned" id="rp-crowned" hidden><span aria-hidden="true">👑</span> Anda Raja Ping Pong!</p>
+      <p class="rp-crowned" id="rp-crowned" hidden><span data-icon="crown"></span> Anda Raja Ping Pong!</p>
 
       <dl class="puzzle-home-stats rp-stats">
         <div><dt>Markah terbaik</dt><dd id="st-best">0</dd></div>
@@ -86,7 +88,7 @@
           <button type="button" role="radio" data-bot="kassim" aria-checked="false"><span class="rp-av" style="--shirt:#fbc02d">K</span><small>4</small></button>
           <button type="button" role="radio" data-bot="meiling" aria-checked="false"><span class="rp-av" style="--shirt:#8e24aa">M</span><small>5</small></button>
           <button type="button" role="radio" data-bot="arjun" aria-checked="false"><span class="rp-av" style="--shirt:#00897b">A</span><small>6</small></button>
-          <button type="button" role="radio" data-bot="raja" aria-checked="false"><span class="rp-av" style="--shirt:#212121">👑</span><small>7</small></button>
+          <button type="button" role="radio" data-bot="raja" aria-checked="false"><span class="rp-av" style="--shirt:#212121" data-icon="crown"></span><small>7</small></button>
         </div>
         <div class="rp-opp" id="rp-opp">
           <div class="rp-opp-top">
@@ -94,7 +96,7 @@
             <span class="rp-style" id="opp-style">Pemula</span>
           </div>
           <p id="opp-blurb">Baru belajar. Bola perlahan dan tinggi, kerap tersasar.</p>
-          <p class="rp-opp-meta" id="opp-meta">Menang hingga 100 mata · Ganjaran: bet Getah Lekit</p>
+          <p class="rp-opp-meta" id="opp-meta">Menang hingga 100 markah · Ganjaran: bet Getah Lekit</p>
         </div>
       </section>
 
@@ -141,7 +143,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <!-- The scoreboard: names, points, games won (dots) and who serves (the ball). -->
-        <div class="rp-board" id="rp-board" aria-live="polite">
+        <div class="rp-board" id="rp-board" role="group">
           <div class="rp-side you" id="sb-you"><span class="rp-serve" aria-hidden="true"></span><b id="sb-you-name">Anda</b><i id="sb-you-games" class="rp-games"></i></div>
           <div class="rp-points"><span id="sb-you-pts">0</span><em>–</em><span id="sb-bot-pts">0</span></div>
           <div class="rp-side bot" id="sb-bot"><i id="sb-bot-games" class="rp-games"></i><b id="sb-bot-name">Amin</b><span class="rp-serve" aria-hidden="true"></span></div>
@@ -285,16 +287,13 @@
   <dialog id="dlg-help" class="dialog">
     <h2>Cara Bermain</h2>
     <ol class="help-list">
-      <li>Bet anda <b>bergerak sendiri</b> ke arah bola. Anda hanya <b>meleret</b> untuk memukul, ketika gelang mengecil ke bola.</li>
-      <li><b>Leret ke atas</b>: Topspin. Leret ke atas dengan <b>laju</b>: Loop. Bola tinggi + leret laju: <b>Smash</b>.</li>
-      <li><b>Leret ke bawah</b>: Tolak (pendek). Leret ke bawah <b>panjang atau laju</b>: Potong. <b>Ketik</b>: Blok.</li>
-      <li>Sudut leretan menghala bola: lurus ke tengah, condong ke sudut meja.</li>
-      <li>Baca putaran bola: jejak <b class="rp-c-top">jingga</b> = pusing atas, <b class="rp-c-back">biru</b> = pusing bawah, <b class="rp-c-side">ungu</b> = pusing sisi.</li>
-      <li>Lawan putaran: bola <b>pusing bawah</b>, guna Loop atau Tolak (Topspin tersangkut di jaring). Bola <b>pusing atas</b>, guna Blok atau Potong (Tolak melambung).</li>
-      <li>Servis: leret ke atas (laju), ke bawah (potong), ke sisi (pusing sisi), atau ketik.</li>
-      <li>Satu set hingga 11 mata (beza 2). Servis bertukar setiap 2 mata. Hanya kemenangan diberi markah.</li>
-      <li>Papan kekunci: W Topspin, E Loop, D Smash, S Tolak, A Potong, Spasi Blok, ← → menghala, P jeda. Servis: W laju, S potong, A/D sisi, Spasi biasa.</li>
+      <li>Bet bergerak sendiri. <b>Leret</b> untuk memukul ketika gelang mengecil ke bola; sudut leretan menghala bola.</li>
+      <li><b>Ke atas</b>: Topspin (laju: Loop, bola tinggi: Smash). <b>Ke bawah</b>: Tolak (laju: Potong). <b>Ketik</b>: Blok.</li>
+      <li>Warna jejak bola: <b class="rp-c-back">biru</b> pusing bawah, balas dengan Loop atau Tolak; <b class="rp-c-top">jingga</b> pusing atas, balas dengan Blok atau Potong.</li>
+      <li>Servis: leret ke atas, ke bawah, ke sisi, atau ketik. Satu set hingga 11 mata.</li>
+      <li>Kalahkan lawan untuk membuka lawan seterusnya. Hanya kemenangan diberi markah.</li>
     </ol>
+    <p class="help-keys">Papan kekunci: W E D S A dan Spasi untuk pukulan, ← → menghala, P jeda.</p>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
     </div>

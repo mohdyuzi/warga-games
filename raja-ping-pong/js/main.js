@@ -14,6 +14,8 @@ import { todayKL } from '../../shared/rng.js';
 import * as lb from '../../shared/leaderboard.js';
 import { createBoard } from '../../shared/board.js';
 import { hardReload } from '../../shared/reload.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
+import { icon } from '../../shared/icons.js';
 
 const GAME_ID = 'raja-ping-pong';
 const board = createBoard({ game: GAME_ID }); // Papan Markah (shared/board.js)
@@ -22,7 +24,9 @@ const K = {
   stats: 'raja-ping-pong.stats', settings: 'raja-ping-pong.settings', progress: 'raja-ping-pong.progress', seenHelp: 'raja-ping-pong.seenHelp',
 };
 const SPIN_HEX = { top: '#ff9100', back: '#18d8ff', side: '#d05cff', flat: '#ffffff', high: '#ffd54f' };
-const DEBUG = new URLSearchParams(location.search).get('debug');
+const PARAMS = new URLSearchParams(location.search);
+const DEBUG = PARAMS.has('debug'); // ?debug: window.__pp, no pause on blur, and nothing is recorded
+const AUTO = PARAMS.get('debug') === 'auto'; // ?debug=auto: a bot plays for you
 const $ = (sel) => document.querySelector(sel);
 const number = (n) => Number(n).toLocaleString('ms-MY');
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -167,7 +171,7 @@ function showOpponent(id) {
   const reward = BATS.find((b) => b.unlock === id);
   const prev = BOTS[botIndex(id) - 1];
   $('#opp-meta').textContent = unlocked
-    ? `Menang hingga ${number(bot.max)} mata${reward ? ` · Ganjaran: bet ${reward.name}` : ''}`
+    ? `Menang hingga ${number(bot.max)} markah${reward ? ` · Ganjaran: bet ${reward.name}` : ''}`
     : `Berkunci: tewaskan ${prev.name} dahulu`;
   $('#rp-opp').classList.toggle('locked', !unlocked);
   $('#btn-play').disabled = !unlocked;
@@ -202,11 +206,13 @@ function openBats() {
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(bat.id === s.bat));
     b.disabled = !ok;
-    const icon = h('span', 'rp-bat-icon');
-    batIcon(icon, bat);
-    icon.setAttribute('aria-hidden', 'true');
+    const pic = h('span', 'rp-bat-icon');
+    batIcon(pic, bat);
+    pic.setAttribute('aria-hidden', 'true');
     const from = bat.unlock ? botById(bat.unlock).name : null;
-    b.append(icon, h('strong', null, ok ? bat.name : `🔒 ${bat.name}`), h('small', null, ok ? bat.desc : `Tewaskan ${from} untuk membuka`));
+    const name = h('strong', null, bat.name);
+    if (!ok) name.prepend(icon('lock'), ' ');
+    b.append(pic, name, h('small', null, ok ? bat.desc : `Tewaskan ${from} untuk membuka`));
     const bars = h('span', 'rp-bat-bars');
     ['Laju', 'Putaran', 'Kawalan'].forEach((label, i) => {
       const sp = h('span', null, label);
@@ -264,10 +270,10 @@ async function startGame() {
   }
   if (session || document.body.dataset.screen !== 'game' || location.hash !== '#/main') return;
   const firstServer = crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? PLAYER : BOT;
-  const auto = DEBUG === 'auto' ? botById('arjun') : null;
+  const auto = AUTO ? botById('arjun') : null;
   const engine = createEngine({ bot, bat: batById(s0.bat), bestOf: s0.bestOf, firstServer, autopilot: auto });
   session = {
-    bot, engine, bestOf: s0.bestOf, bat: s0.bat, ring: s0.ring, auto: Boolean(auto), test: Boolean(auto), startedAt: Date.now(), phase: 'intro', paused: false, leaving: false,
+    bot, engine, bestOf: s0.bestOf, bat: s0.bat, ring: s0.ring, auto: Boolean(auto), test: DEBUG, startedAt: Date.now(), phase: 'intro', paused: false, leaving: false,
     wall: 0, hitAt: [-9, -9], hitStroke: ['blok', 'blok'], shots: 0, longest: 0, pointer: null, lastServe: null,
   };
   if (DEBUG) window.__pp = { get session() { return session; }, engine };
@@ -285,7 +291,8 @@ async function startGame() {
   // Who you're up against.
   const av = $('#intro-av');
   av.style.setProperty('--shirt', bot.look.shirt);
-  av.textContent = bot.id === 'raja' ? '👑' : bot.name.replace(/^(Cikgu|Pak Cik|Sang) /, '')[0];
+  if (bot.id === 'raja') av.replaceChildren(icon('crown'));
+  else av.textContent = bot.name.replace(/^(Cikgu|Pak Cik|Sang) /, '')[0];
   $('#intro-name').textContent = bot.name;
   $('#intro-style').textContent = bot.style;
   $('#intro-blurb').textContent = bot.blurb;
@@ -363,7 +370,7 @@ const dialogOpen = () => Boolean(document.querySelector('dialog[open]'));
 
 // ---------- each frame ----------
 
-/** Called by the scene before it draws: runs the engine in game time and hands the scene its state. Returns game dt. */
+/** Called by the scene before it draws: runs the engine in game time and hands the scene its state. Returns game dt (null while paused). */
 function onFrame(dt) {
   const s = session;
   if (!s) return 0;
@@ -376,7 +383,7 @@ function onFrame(dt) {
     handle(s.engine.advance(dtGame));
   }
   if (session === s) sync(s);
-  return dtGame;
+  return s.paused || dialogOpen() ? null : dtGame;
 }
 
 function spinKind(ball) {
@@ -436,9 +443,11 @@ function sync(s) {
 
 // ---------- what happened ----------
 
-function setStatus(text, tone = '') {
+/** The line under the bar (role=status, so it is read aloud); `spoken` is read but not shown. */
+function setStatus(text, tone = '', spoken = '') {
   const el = $('#game-status');
   el.textContent = text;
+  if (spoken) el.append(h('span', 'rp-sr', ` ${spoken}`));
   el.dataset.tone = tone;
 }
 
@@ -615,7 +624,8 @@ function onPoint(s, ev) {
   }
   const mine = ev.winner === PLAYER;
   renderScore(ev.winner);
-  setStatus(describePoint(ev, s.bot), mine ? 'good' : 'bad');
+  const m0 = s.engine.state.match;
+  setStatus(describePoint(ev, s.bot), mine ? 'good' : 'bad', `Anda ${m0.points[PLAYER]}, ${s.bot.name} ${m0.points[BOT]}.`);
   scene.setMood(mine ? -1 : 1);
   if (mine) {
     playSound('point');
@@ -723,14 +733,14 @@ function finish({ forfeit = false, navigate = true } = {}) {
   // What this win opens up.
   const unlocks = [];
   const p = progress();
-  // A test match (?debug=auto, or sped up) changes nothing: no unlocks, stats or board.
+  // A test match (any ?debug, or sped up) changes nothing: no unlocks, stats or board.
   if (win && !s.test && !p.beaten.includes(s.bot.id)) {
     p.beaten.push(s.bot.id);
     const next = BOTS[botIndex(s.bot.id) + 1];
     const bat = BATS.find((b) => b.unlock === s.bot.id);
-    if (next) unlocks.push(['🆕', `Lawan baharu: ${next.name} (${next.style})`]);
-    if (bat) unlocks.push(['🏓', `Bet baharu: ${bat.name}`]);
-    if (s.bot.id === 'raja') { p.raja = true; unlocks.push(['👑', 'Anda kini Raja Ping Pong!']); }
+    if (next) unlocks.push(['person', `Lawan baharu: ${next.name} (${next.style})`]);
+    if (bat) unlocks.push(['bat', `Bet baharu: ${bat.name}`]);
+    if (s.bot.id === 'raja') { p.raja = true; unlocks.push(['crown', 'Anda kini Raja Ping Pong!']); }
     storeSet(K.progress, p);
   }
   lastResult = {
@@ -785,9 +795,11 @@ function renderResult() {
   }
   const un = $('#res-unlocks');
   un.replaceChildren();
-  for (const [icon, text] of r.unlocks) {
+  for (const [name, text] of r.unlocks) {
     const row = h('div', 'rp-unlock');
-    row.append(h('span', null, icon), h('span', null, text));
+    const pic = h('span');
+    pic.append(icon(name));
+    row.append(pic, h('span', null, text));
     un.append(row);
   }
   $('#res-next').hidden = !r.next;
@@ -838,17 +850,11 @@ async function submitResult(r) {
 
 function openBoard() { show('board'); board.open(); } // shared/board.js: always opens on Hari Ini
 
-// ---------- offline play ----------
-
-/** A service worker (sw.js) keeps the game's files for play without a connection. */
-function registerWorker() {
-  if (!('serviceWorker' in navigator) || DEBUG) return;
-  navigator.serviceWorker.register('sw.js').catch(() => { /* not allowed here: play online only */ });
-}
-
 // ---------- wiring ----------
 
 function init() {
+  initTouchButtons();
+  for (const el of document.querySelectorAll('[data-icon]')) el.replaceChildren(icon(el.dataset.icon));
   initFromArked();
   initAppsWarga();
   initProfile();
@@ -916,7 +922,6 @@ function init() {
   route();
   requestAnimationFrame(() => notifyAppReady());
   setTimeout(() => loadModules().catch(() => {}), 800);
-  registerWorker();
 }
 
 init();
