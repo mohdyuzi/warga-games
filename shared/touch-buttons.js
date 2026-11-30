@@ -1,5 +1,13 @@
-// Activate touch buttons on release, then suppress only the browser's duplicate click.
-// Existing click handlers and keyboard activation stay intact; swipes never become taps.
+/**
+ * Buttons that answer a touch at once. iOS (WebKit, so every browser on an iPhone, and the
+ * AppsWarga web view) can hold a tap's click back a few hundred ms or drop it, so a button
+ * feels late. This clicks a touched button as the finger lifts, then swallows the browser's own
+ * click that follows. Click handlers and keyboard use are unchanged; a finger that moves (a
+ * scroll or a drag) or lifts outside the button is not a tap.
+ *
+ * Call once at start-up. A button that acts on pointerdown itself (a D-pad, a hold-to-move pad,
+ * a piece to drag) carries `data-own-touch`, on it or on a parent, and is left alone.
+ */
 export function initTouchButtons(root = document, now = () => performance.now()) {
   let press = null;
   let activated = null;
@@ -11,7 +19,7 @@ export function initTouchButtons(root = document, now = () => performance.now())
       return;
     }
     const button = buttonAt(event.target);
-    press = button && !button.disabled && !button.matches('.pad-btn')
+    press = button && !button.disabled && !button.closest('[data-own-touch]')
       ? { button, id: event.pointerId, x: event.clientX, y: event.clientY } : null;
   }, true);
   root.addEventListener('pointermove', (event) => {

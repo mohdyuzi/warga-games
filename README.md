@@ -17,6 +17,9 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Pemadam (3D eraser flicking, against the AI) | [`pemadam/`](pemadam/) | https://nullifye.github.io/warga-games/pemadam/ |
 | Congak Matematik (mental arithmetic on a blackboard) | [`congak/`](congak/) | https://nullifye.github.io/warga-games/congak/ |
 | Letup-Letup (falling-stack match-3 with campus birds) | [`letup-letup/`](letup-letup/) | https://nullifye.github.io/warga-games/letup-letup/ |
+| Jalan Pulang (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
+| Lif Fakulti (run the faculty lift in the morning rush) | [`lif/`](lif/) | https://nullifye.github.io/warga-games/lif/ |
+| Uji Minda (a campus IQ test: 20 questions, 8 domains, 10 minutes) | [`uji-minda/`](uji-minda/) | https://nullifye.github.io/warga-games/uji-minda/ |
 | Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
 | Raja Ping Pong (3D table tennis against seven bots) | [`raja-ping-pong/`](raja-ping-pong/) | https://nullifye.github.io/warga-games/raja-ping-pong/ |
 
@@ -53,6 +56,7 @@ modules import only from `shared/`, so a game on another host can copy the folde
 | `puzzle-page.js`, `puzzle-page.css` | The one page shell behind 2048, Susun Blok and Memori (each page sets `<html data-game>`) |
 | `puzzle-engines.js` | Their rules: `Game2048`, `BlockGame`, `MemoryGame` (unit-tested in `tests/`) |
 | `puzzle-sound.js`, `memory-icons.js` | Their synthesised sound effects, and Memori's card pictures |
+| `icons.js` | Small drawn pictures instead of emoji (hearts, clock, person, trophy, house, flag, key, dice, …): SVG on the page (`icon()`, sized by `.ico` in `base.css`) or a canvas (`drawIcon()`) |
 | `vendor/` | Three.js and Rapier with their licences, for the 3D games |
 
 The hub keeps its own copies of `appswarga.js`, `select.js`, `profile-options.js`,
@@ -114,6 +118,9 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Pemadam | 1,000 | 100 |
 | Congak Matematik | 8,000 | 150 |
 | Letup-Letup | 50,000 | 300 |
+| Jalan Pulang | 60,000 | 200 |
+| Lif Fakulti | 50,000 | 100 |
+| Uji Minda | 220 | 30 |
 | Sudoku | 2,000 | 100 |
 | Raja Ping Pong | 1,500 | 50 |
 
@@ -501,6 +508,181 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   dimmer than the board's birds.
 - Rules in `letup-letup/js/rules.js` (unit-tested); every game goes to `arked_record`. `?debug`
   exposes `window.__lt` for browser tests.
+
+## Jalan Pulang
+
+- A troll platformer: run home along a road full of tricks. 10 levels; level n has 2n road
+  sections, each with its own ground (flat road, drain, step, hill, tunnel, river with a
+  bridge) and one trick that suits it, and nothing else. From level 3 the house at the end may
+  also run off or be locked, with its key back down the road.
+- Tricks are weighed one by one (`WEIGHT` in `jalan/js/gen.js`): turn-back ones (a gate with a
+  switch behind you, a bulldozer, a shut tunnel, a falling bridge) most, then dizzy and
+  "don't jump" ones, then jump ones (lorry, motorbike, cat, ball, durian, falling tree…).
+- A fake patch of road over a drain (trick `retak`, on flat road, with nothing else in its
+  section) shows a faint hairline crack. When the runner comes within 1.5 tiles it shakes and
+  cracks for 0.35 s, then drops: running on blindly lands you on it as it goes, a jump on the
+  crack clears it (`CRACK_NEAR`, `CRACK_TIME` in `jalan/js/road.js`).
+- Never the same trick twice in a row: neighbouring sections always differ, counting tricks
+  that look alike as one (`LOOKS` in `jalan/js/gen.js`: every tunnel gate, every falling
+  bridge, a motorbike on the road or in a tunnel, a low or high bird, the dizzy spells, …).
+- A death puts the runner back at the level's start with its tricks rolled again, and the
+  section where the runner fell gets a different trick. The ground stays the same.
+- Things that move in (lorry, motorbike, cat, bird, ball, bulldozer) start just past the edge
+  of the screen and drive in, wherever that edge is on the phone or computer (the page tells
+  the rules what the screen shows, `s.view`); the boulder drops in from above the screen onto
+  its hill. A durian, coconut or signboard drops fast from the top of the screen, set off when a
+  runner at full speed would meet it as it lands (stop when you see it). The water jet (trick
+  `pancut`) pours from the top of the screen: a few drops, then the stream falls to the road
+  (deadly only where the water is) and splashes; off, it drains from the top, and drips fall
+  along its line just before it pours again. On 0.8 s, off 0.9 s, three times; set off, like
+  the drops, to meet a runner at full speed.
+- 5 tiles of plain road after every section (`BREATHER`), so one trick has played out before
+  the next: at full speed, neighbouring tricks fire at least 1.2 s apart (tests check).
+- Something that catches the runner up from behind (cat, motorbike, lorry) speeds off once
+  past, so it doesn't hang about into the next trick.
+- Speeds rise a little each level. The cat comes from behind at 10 tiles a second (the runner
+  does 7.5); the motorbike at 9 on the road, from either side, and 7 through a tunnel; the lorry
+  at 8.5, mostly from ahead; a bird flies in from ahead at 5.
+- 3 lives for the whole run; each level cleared gives one back (up to 3). Out of lives, the run
+  ends and the next starts from level 1.
+- From level 6 (`CHECKPOINT_FROM` in `jalan/js/gen.js`) a flag stands on the plain road just
+  before the middle section: grey, then green once passed ("Bendera dicapai!"). After that, a
+  death (or **Ulang tahap**) starts the next try at the flag, tricks rolled again as usual.
+- A small red cross marks every spot where the runner died on the current level; the crosses
+  stay through every try at it (the tricks change, the crosses don't), and clear on the next.
+- **Cabaran Harian**: the same 10 levels for everyone that day: each level's road and first
+  tricks come from the date (`jalan:<date>:<level>`); tricks rolled again after a death are
+  random, as in Main Bebas. One try a day, used when the first level's card is passed (backing
+  out from it costs nothing); kept on the phone (`jalan.daily`) and in Arked Warga's progress,
+  sent with the daily mark even at 0 points (a `23505` reply counts as sent). Once started,
+  leaving pauses first, then ends the try; a try cut off by closing the app is recorded when the
+  game next opens. **Main Bebas**: as before, new tricks every run, recorded with points.
+- First-run hints (`jalan.taught`), once each, the first time a trick of that kind comes up: a
+  jump trick ("Tekan lama LOMPAT untuk lompat lebih tinggi!") and a turn-back trick ("Buntu?
+  Kadang-kadang kena undur dulu!"), on a gold chip under the counts for a few seconds.
+- Drawn icons, not emoji (`shared/icons.js`): the hearts, the home screen's dice, the key's
+  arrow, the flag, and the result's badge (a trophy home in 10 deaths or fewer, a house, a
+  dizzy face out of lives, a flag for stopping).
+- Points per level: 25 × the level's length in tiles − 60 a death − 6 a second, at least 100.
+  The whole run is one round for `arked_record`, sent when it ends: all levels done, out of
+  lives, or **Tamatkan & rekod markah**. With points at stake, ‹ or the phone's Back pauses
+  first; pressed again while paused, it ends the run and records it.
+- Controls: the left and right buttons and LOMPAT (hold to jump higher), or arrow keys / WASD and Space; P or Esc
+  pauses. Pauses when the page is hidden, the window loses focus, or AppsWarga goes to the
+  background (if that happens while the runner is dying, play comes back paused).
+- **Watak** on the home screen: the runner is a man in a songkok (Lelaki) or a woman in a
+  long tudung over her whole body (Perempuan), drawn in `jalan/js/scene.js`; the choice is kept on the phone
+  (`localStorage` `jalan.watak`, not in the shared profile).
+- **Bunyi**: synthesised effects (`jalan/js/sound.js`, no files).
+- Rules in `jalan/js/road.js` (fixed 1/60 s steps) and the levels in `jalan/js/gen.js`, both
+  unit-tested: random early levels are solved by a search, keys lie where they can be reached.
+  On localhost, `?tahap=5` starts at level 5 (such runs aren't recorded).
+
+## Lif Fakulti
+
+- One lift in a faculty building (G Lobi to 6 Pejabat Dekan), in cross-section: the lift's
+  panel on the left, the shaft, and each floor's corridor where people queue. Tap a floor (or
+  its button, or G / 0–6 on a keyboard) to send the lift there; stops are visited in the order
+  tapped (numbered on the panel) and a second tap takes one off. Tapping the floor the lift
+  stands at opens its doors.
+- Full screen, like Jalan Pulang: the building runs edge to edge (at most 560 px wide, centred,
+  with sky and pavement either side), with sky and clouds above the roof and pavement below the
+  lobby. The bar, the counts and the tip float over it on chips, and the floors fit between
+  them (`view.top` / `view.bottom`, measured in `main.js`); the pavement keeps G's button
+  off the screen's edge. Running power-ups show on a chip of their own under the counts. A
+  phone held sideways is asked to turn upright, and the round pauses.
+- Icons are drawn, not emoji (`shared/icons.js`, one set of paths for the page's SVG and the
+  canvas; Lif's hearts gold): hearts, the person with a hand up (people delivered, centred in the counts), the
+  clock, the powers, and the result's badges.
+- At each stop the doors open, riders for that floor get off, then those waiting get on by
+  themselves, one every 0.2 s, until the lift is full (8 places; Pak Cik's trolley takes 2;
+  "Penuh!" and a buzzer when someone is left behind). With no stop queued the doors stay open,
+  so newcomers on that floor walk in. A gold panel button: someone aboard wants that floor.
+- Who comes (`KINDS` in `js/rules.js`): Pelajar (36 s of patience, 10 points, some in tudung),
+  Pensyarah (26 s, 25), Penghantar makanan (20 s, 20, always from the lobby) and Pak Cik with a
+  trolley (50 s, 15, two places). Each has a bubble with their floor (▲ up, ▼ down) going from
+  green to red, with what's left as a bar. Patience runs out: they storm off up the stairs
+  ("Naik tangga!") and one of five hearts is lost; five, and the game ends.
+- **Power-ups** (`POWERS`, from their own seeded stream so they never shift the arrivals; the
+  same for everyone in Cabaran Harian): the first after 20–30 s, then one every 18–30 s, glowing
+  in the shaft at a floor for 12 s (its ring runs down, and it blinks at the end). Stopping the
+  lift there (doors open) collects it. **Lif Laju** (a bolt, 10 s): the lift moves almost twice
+  as fast and the doors and people are quicker; the car glows gold. **Teh Tarik** (a cup, 8 s):
+  nobody waiting loses patience; their bubbles turn blue. **Nyawa** (a heart): a life back, or
+  +30 points with all five.
+- Points for getting someone there: their points × (1 + patience left), where riding counts
+  half as much as waiting; so at most twice their points (50 for a Pensyarah).
+- Arrivals come from their own seeded generator (`createSpawner`), never from how the lift is
+  played: 0.35 a second at first, 0.85 by 08:00, 1.3 after 5¾ minutes, and from then on another
+  0.1 a second every 1½ minutes (`arrivalRate`), so Main Bebas never stops getting busier; early
+  on most come in at the lobby. A newcomer takes 1.2 s (`WALK_IN`) to walk up the corridor
+  before they can get on, so nobody appears in the lift from the far end of the floor.
+- **Cabaran Harian**: the same arrivals for everyone that day (seeded by the date), from 07:30
+  to 08:00 on the building's clock (3 minutes, a minute every 6 s), one try. The try is used
+  when the doors open (**Buka pintu**, or a tap on a floor), not when its card shows: backing
+  out from the card costs nothing. Once started, leaving asks first and ends the try with the
+  score so far, and a try cut off by closing the app is recorded when the game next opens.
+  **Main Bebas**: endless, busier every minute, until the five lives are gone; leaving with
+  points records the round. It cheers every 25 people delivered, and when the score passes the
+  best on this phone.
+- First round on a phone (`lif.taught`): a pulsing gold ring and a "Ketik" tag point at the
+  floor to tap next (where a rider is going, else where the longest wait is), until 3 people
+  are delivered.
+- Screen readers and keyboards: each floor has a real button over its drawn one (unseen; a gold
+  ring when focused), read as the floor, who waits there, a rider getting off and where the lift
+  is, and pressed while it is a queued stop. Taps pass through to the canvas.
+- Score limits (`lif` in the hub's `arked_games`: 50,000 points, 100 a second): a delivery is
+  worth at most 50, plus 30 for a Nyawa at full lives. Main Bebas grows busier without end, but
+  the lift carries at most 8 a trip, so the lift's pace is what counts: a sweeping bot over 30
+  seeds scored at most 12.6 a second over a round (34 in its best 10 s) and 3,273 in all.
+  Cabaran Harian about 1,800 with 3 lives lost; Main Bebas lasts about 3½ minutes.
+- Sounds (`js/sound.js`, synthesised): the lift's two-tone ding, the doors, a blip as someone
+  gets on, a chime as they get off (rising with quick deliveries), a grumble, a buzzer when
+  full, a short fanfare for a cheer, the class bell at 08:00.
+- Rules in `lif/js/rules.js` (unit-tested, including a bot that reaches 08:00 on 15 to 27 of 30
+  dailies, and each power-up); the round's decisions (the daily try, leaving, cheers, the
+  first-round hint) in `lif/js/round.js` (unit-tested); drawing in `js/scene.js` (2D canvas).
+  `?debug` exposes `window.__lf`.
+
+## Uji Minda
+
+- A campus IQ test, after a standalone reference page: 20 questions over 8 cognitive domains
+  (Abstrak, Visual & Spatial, Numerik, Memori Kerja, Logik, Kelajuan Pemprosesan, Verbal,
+  Pemikiran Kritis), 2-3-3-3-3-2-2-2 of each, in 10 minutes. Memori Kerja's three are always: a
+  word shown for 5 s before the first question and asked at question 19 or 20 (Ingatan
+  Tertunda), the digit at a position (Kedudukan Digit), and one other memory task, any of the
+  nine (Simon Says, the squares, digits, objects, …). No answers are shown during or
+  after the test: only the score, the IQ estimate and how each domain went.
+- 69 question patterns (`uji-minda/js/bank.js`), each making a fresh question from a seeded
+  random source: matrices, XOR/AND/OR grids, rotation, mirrors, paper folding, cube nets, number
+  series and pyramids, made-up operators, memory (digits forward and backward, squares, Simon,
+  objects, n-back, pairs), logic puzzles, Stroop, quick comparison and verbal analogies. Kinds of
+  answer: choices (words or pictures), typed (digits or letters), squares to pick, numbers
+  pressed in order, and a tap on the one left arrow.
+- Memory questions show their picture first ("Hafal paparan ini") for 3–6 seconds, then hide it.
+- Shapes are drawn as small SVGs (never text symbols, which some phones turn into emoji); grids
+  and charts use the theme colours, so AppsWarga's theme and dark mode apply.
+- **Cabaran Harian**: the same 20 questions for everyone that day (seeded by the date), one try,
+  used when **Mula** on its start card is pressed (backing out from the card costs nothing).
+  Kept on the phone (`uji-minda.daily`, saved after every answer) and in Arked Warga's
+  progress; sent with the daily mark (a `23505` reply counts as sent); a try cut off by closing
+  the app is recorded when the game next opens. **Main Bebas**: 20 new questions every time.
+- **Langkau** skips a question; **Tamat**, ‹ or the phone's Back ask first, then end the test and
+  record it with the answers so far.
+- Result: the **Anggaran IQ**, marked as for fun, on the usual scale (average 100, SD 15). It
+  assumes a typical player gets 12 of 20 right, give or take 3.5 (`MEAN_CORRECT`,
+  `SD_CORRECT` in `rules.js`): 12/20 is 100, 16/20 about 117, 20/20 about 134. Once 14 or more
+  are right, time left counts for up to one more correct answer. Shown between 70 and 145, with
+  a rank and "Lebih tinggi daripada sekitar N% orang" from the same normal curve, so the two
+  always agree. Adjust MEAN_CORRECT and SD_CORRECT once real scores show how people do. Then
+  correct answers, points and time, an 8-axis radar chart and a bar for each domain.
+- Points for the board: 10 a correct answer, plus 1 for every 30 seconds left (at most 20) once
+  14 or more are right: at most 220. An answer only counts 0.6 s after its question shows
+  (`MIN_ANSWER_S`), so a test earns at most about 19 points a second (the limit is 30).
+- Rules in `uji-minda/js/rules.js` and the questions in `uji-minda/js/bank.js`, both
+  unit-tested: every pattern at every level over 200 seeds gives an answerable question, the same
+  seed gives the same test, and the points stay within the limits. `?debug` exposes
+  `window.__um`.
 
 ## Sudoku
 

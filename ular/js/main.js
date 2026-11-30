@@ -2,6 +2,7 @@
 import { createGame, step, stepMs, turn, POINTS } from './snake.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -489,6 +490,7 @@ function openBoard() {
 
 function init() {
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   initProfile();
 

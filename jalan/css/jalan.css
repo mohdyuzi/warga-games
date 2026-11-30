@@ -1,0 +1,666 @@
+/* Jalan Pulang. Builds on ../shared/base.css (tokens, buttons, header, dialogs, leaderboard). */
+
+/* ---------- back to Arked (shared/arked-link.js) ---------- */
+#btn-close-app,
+#btn-hub {
+  display: none;
+}
+
+html.in-appswarga #btn-close-app,
+html.from-arked #btn-hub {
+  display: grid;
+}
+
+/* Opened from Arked Warga: people leave AppsWarga from the hub, so no ✕ here. */
+html.from-arked #btn-close-app {
+  display: none;
+}
+
+html.from-arked .profile-chip {
+  margin-right: auto;
+}
+
+/* ---------- home ---------- */
+.screen-home > .btn {
+  margin-top: 12px;
+}
+
+/* The two ways to play, side by side (as in Lif Fakulti). */
+.jl-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.jl-mode {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jl-mode-daily {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold-2) 30%, var(--surface)), var(--surface) 60%);
+}
+
+.jl-mode-free {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary-2) 18%, var(--surface)), var(--surface) 60%);
+}
+
+.jl-mode-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.jl-mode-date {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.jl-mode-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  flex: 1;
+  line-height: 1.4;
+}
+
+.jl-brand {
+  text-align: center;
+  margin: 22px 0 18px;
+  animation: rise 0.4s both ease-out;
+}
+
+.jl-brand img {
+  display: block;
+  margin: 0 auto 10px;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+.jl-brand h1 {
+  font-size: clamp(2rem, 9vw, 2.6rem);
+  line-height: 1.05;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.jl-brand p {
+  color: var(--ink-2);
+  margin: 8px auto 0;
+  max-width: 32ch;
+}
+
+.jl-facts {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.jl-facts li {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  border-radius: 14px;
+  padding: 10px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+
+.jl-facts b {
+  font-weight: 800;
+  font-size: 1.35rem;
+}
+
+/* The 3D dice (helah rawak), a touch bigger than the text so its faces read. */
+.jl-facts b .ico-dice {
+  width: 26px;
+  height: 26px;
+  margin-block: -2px;
+  vertical-align: -5px;
+}
+
+.jl-facts span {
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+/* Watak and Bunyi, under the two ways to play. */
+.jl-settings {
+  margin-top: 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+/* The runner: two portrait buttons, the chosen one ringed in the primary colour. */
+.jl-watak {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.jl-watak-opts {
+  display: flex;
+  gap: 8px;
+}
+
+.jl-watak-opts button {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-2, var(--bg));
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.15s;
+}
+
+.jl-watak-opts button svg {
+  width: 50px;
+  height: 50px; /* the whole figure, in the middle of the tile */
+}
+
+.jl-watak-opts button[aria-checked='true'] {
+  box-shadow: inset 0 0 0 2.5px var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+
+.switch-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  min-height: 60px;
+}
+
+.switch-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.switch-text small {
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+.switch {
+  flex: none;
+  position: relative;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--key-off);
+  transition: background 0.2s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s;
+}
+
+.switch-row[aria-checked='true'] .switch {
+  background: var(--primary);
+}
+
+.switch-row[aria-checked='true'] .switch::after {
+  transform: translateX(20px);
+}
+
+.screen-home .app-version {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+/* ---------- game ---------- */
+/* The road fills the whole screen, edge to edge (no frame); the bar, the status chips and the
+   buttons float over it. scene.js keeps the road above the buttons (view.top / view.bottom). */
+body[data-screen='game'] {
+  background: #7cc6f2;
+}
+
+.screen-game {
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.screen-game > .bar,
+.jl-status,
+.jl-pads {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+/* On the sky, the title and the counts sit on chips, so they read in light and dark themes. */
+.screen-game .bar-mid {
+  justify-self: center;
+  max-width: 100%;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: var(--shadow);
+}
+
+/* A first-timer's hint (main.js showHint): a gold chip under the counts, for a few seconds. */
+.jl-hint {
+  position: relative;
+  z-index: 2;
+  margin: 10px auto 0;
+  padding-inline: 16px;
+  max-width: 520px;
+  text-align: center;
+  pointer-events: none;
+  animation: rise 0.3s ease both;
+}
+
+.jl-hint span {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--gold-ink);
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  box-shadow: var(--shadow);
+}
+
+.jl-status {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.jl-status > span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: var(--shadow);
+}
+
+.jl-lives {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.jl-status > .jl-lives {
+  padding-block: 4px;
+}
+
+/* The drawn heart (shared/icons.js): red while it's a life, grey once lost. */
+.ico-heart {
+  width: 22px;
+  height: 22px;
+  color: #ef3e5c;
+  --shine: 0.6;
+  transition: color 0.3s ease;
+}
+
+.ico-heart.lost {
+  color: color-mix(in srgb, var(--ink) 22%, var(--surface));
+  --shine: 0;
+}
+
+.ico-heart.pop {
+  animation: heart-pop 0.5s ease;
+}
+
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.45) rotate(-8deg); }
+  60% { transform: scale(0.9) rotate(4deg); }
+  100% { transform: scale(1); }
+}
+
+/* The Rehat card: its title, then the buttons. */
+.jl-card h2.jl-pause-title {
+  margin-bottom: 14px;
+}
+
+/* The heart that Ulang tahap costs. */
+.jl-card .ico-heart {
+  width: 17px;
+  height: 17px;
+}
+
+.jl-card .btn .ico-heart {
+  vertical-align: -3px;
+  margin: 0 1px 0 4px;
+}
+
+.jl-facts b .ico-heart {
+  width: 24px;
+  height: 24px;
+  vertical-align: -4px;
+  margin-right: 2px;
+}
+
+.jl-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.jl-clock svg {
+  width: 16px;
+  height: 16px;
+}
+
+.jl-lives.shake {
+  animation: shake 0.35s ease;
+}
+
+.jl-status b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.jl-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #9fd6f5;
+  touch-action: none;
+}
+
+.jl-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.jl-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 20, 40, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.jl-card {
+  width: min(100%, 340px);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 22px;
+  padding: 18px 16px 16px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  animation: rise 0.3s ease both;
+}
+
+.jl-card h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+.jl-card p {
+  margin: 6px 0 14px;
+  color: var(--ink-2);
+}
+
+.jl-card p.jl-level {
+  margin: 0 0 2px;
+  font-weight: 700;
+  color: var(--primary);
+  font-size: 0.85rem;
+}
+
+.jl-card .btn {
+  min-width: 160px;
+}
+
+.jl-card-actions {
+  display: grid;
+  gap: 8px;
+}
+
+/* The controls: move on the left thumb, jump on the right. */
+.jl-pads {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  /* Well clear of the screen's bottom edge (and the phone's gesture bar), and in from the sides,
+     so the thumbs rest on the buttons comfortably. */
+  padding-bottom: max(32px, calc(env(safe-area-inset-bottom) + 20px));
+  padding-inline: 24px;
+  touch-action: none;
+}
+
+.jl-move {
+  display: flex;
+  gap: 12px;
+}
+
+.jl-pad {
+  width: clamp(76px, 22vw, 96px);
+  height: clamp(68px, 10dvh, 92px);
+  border: 0;
+  border-radius: 18px;
+  background: var(--key);
+  color: var(--key-ink);
+  box-shadow: 0 5px 0 var(--line);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.05s, box-shadow 0.05s;
+}
+
+.jl-pad svg {
+  width: 30px;
+  height: 30px;
+}
+
+.jl-pad.on {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.jl-jump {
+  width: clamp(128px, 34vw, 150px);
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+  box-shadow: 0 5px 0 #b07a10;
+}
+
+.jl-jump.on {
+  box-shadow: 0 1px 0 #b07a10;
+}
+
+@media (max-height: 680px) {
+  .jl-pad { height: 56px; width: 66px; }
+  .jl-jump { width: 112px; }
+}
+
+/* ---------- result ---------- */
+#screen-result .bar {
+  margin-bottom: 12px;
+}
+
+.jl-result {
+  margin: auto 0;
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 24px 18px 18px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  animation: rise 0.4s ease both;
+}
+
+.jl-result-badge {
+  display: grid;
+  place-items: center;
+  height: 64px;
+}
+
+.jl-result-badge .ico {
+  width: 64px;
+  height: 64px;
+}
+
+.jl-result h2 {
+  margin: 10px 0 2px;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.res-mode {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.res-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 20px 0 10px;
+}
+
+.res-stats div {
+  background: var(--bg-2);
+  border-radius: 14px;
+  padding: 10px 4px;
+}
+
+.res-stats div.hl {
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+}
+
+.res-stats dt {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.res-stats dd {
+  margin: 2px 0 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.res-extra {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.res-submit {
+  min-height: 24px;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.res-submit.ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.res-submit.err {
+  color: var(--bad);
+}
+
+.res-submit.busy span::after {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 6px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.res-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.res-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.res-row .btn {
+  padding-inline: 10px;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+
+/* ---------- animations ---------- */
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}

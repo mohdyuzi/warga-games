@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initTouchButtons } from '../js/touch-buttons.js';
+import { initTouchButtons } from '../shared/touch-buttons.js';
 
 function setup() {
   const handlers = {};
   const root = { addEventListener(type, handler) { handlers[type] = handler; } };
   let clicks = 0;
-  const button = { disabled: false, isConnected: true, matches: () => false, closest: () => button, getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 60 }), click() { clicks++; } };
+  const button = { disabled: false, isConnected: true, ownTouch: false, closest: (sel) => (sel === 'button' || button.ownTouch ? button : null), getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 60 }), click() { clicks++; } };
   initTouchButtons(root, () => 100);
   const send = (type, patch = {}) => {
     const event = { target: button, pointerType: 'touch', pointerId: 1, clientX: 30, clientY: 30, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...patch };
@@ -33,7 +33,7 @@ test('scrolling, cancelled touches, release outside, disabled and game-pad contr
   }
   const outside = setup();outside.send('pointerdown');outside.send('pointerup', { clientX: 110 });assert.equal(outside.clicks(), 0);
   const disabled = setup();disabled.button.disabled = true;disabled.send('pointerdown');disabled.send('pointerup');assert.equal(disabled.clicks(), 0);
-  const pad = setup();pad.button.matches = () => true;pad.send('pointerdown');pad.send('pointerup');assert.equal(pad.clicks(), 0);
+  const pad = setup();pad.button.ownTouch = true;pad.send('pointerdown');pad.send('pointerup');assert.equal(pad.clicks(), 0);
 });
 
 test('rapid separate taps each activate once and mouse clicks remain native', () => {

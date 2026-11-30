@@ -1,0 +1,1112 @@
+/* Uji Minda. Builds on ../shared/base.css (tokens, buttons, bar, dialogs, board) and
+   ../shared/puzzle-page.css (home header, brand, the Bunyi switch). The clean look of the
+   reference test (white cards, soft option buttons, a thin progress bar, a timer pill, the IQ
+   circle), drawn in the theme's colours so AppsWarga's theme and dark mode apply. */
+
+/* The home screen has the theme's tinted background, like every other game. The test, the
+   result and the board are a clean white page, as in the reference (the theme's surface: dark
+   in dark mode); cards on it get a hairline border to stand apart. */
+body:not([data-screen='home']) {
+  background: var(--surface);
+}
+
+/* ---------- home ---------- */
+.um-facts {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.um-facts li {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  border-radius: 14px;
+  padding: 10px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+
+.um-facts b {
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.um-facts span {
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+.um-pills {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.um-pills li {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--track);
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.um-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.um-mode {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.um-mode-daily {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold-2) 30%, var(--surface)), var(--surface) 60%);
+}
+
+.um-mode-free {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary-2) 18%, var(--surface)), var(--surface) 60%);
+}
+
+.um-mode-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.um-mode-date {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.um-mode-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  flex: 1;
+  line-height: 1.4;
+}
+
+.um-settings {
+  margin-top: 12px;
+}
+
+/* ---------- the test ---------- */
+.screen-game {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.um-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--track);
+}
+
+.um-timer .ico {
+  width: 15px;
+  height: 15px;
+}
+
+.um-timer.warn {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--surface));
+  background: color-mix(in srgb, var(--bad) 8%, var(--surface));
+  animation: um-pulse 1s ease-in-out infinite;
+}
+
+@keyframes um-pulse {
+  50% { opacity: 0.6; }
+}
+
+.um-progress {
+  flex: none;
+  height: 4px;
+  margin: 10px 0 2px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.um-progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.um-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  padding: 14px 2px;
+  animation: rise 0.25s ease both;
+}
+
+.um-tag {
+  align-self: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.um-question {
+  margin: 0 0 28px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  letter-spacing: -0.01em;
+}
+
+.um-seq {
+  margin: -16px 0 36px; /* close under its question, well above the answers */
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.um-q {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.um-card {
+  background: var(--surface);
+  border: 1px solid var(--track);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  margin-bottom: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 96px;
+  text-align: center;
+}
+
+.um-memo {
+  min-height: 140px;
+}
+
+.um-countdown {
+  margin: 0;
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+
+/* Shapes and grids, drawn in the theme's colours. */
+.um-shape {
+  width: var(--shape, 1.3em);
+  height: var(--shape, 1.3em);
+  vertical-align: -0.28em;
+  flex: none;
+}
+
+.um-shapes {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+
+/* A group of shapes, at most 3 to a row (4 lie as 3 + 1, centred). */
+.um-shapes.stack {
+  max-width: calc(3 * var(--shape, 1.3em) + 2 * 3px + 1px);
+}
+
+.um-tile {
+  width: 84px;
+  height: auto;
+}
+
+.um-tile .t-on { fill: var(--primary); }
+.um-tile .t-off { fill: color-mix(in srgb, var(--primary) 10%, var(--surface)); stroke: var(--line); stroke-width: 1; }
+.um-tile .t-mark { fill: #f59e0b; }
+.um-tile .t-fold { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 4 3; }
+
+.um-matrix {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 6px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.um-matrix > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--track);
+  background: var(--surface-2);
+  font-weight: 700;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.um-matrix .um-tile {
+  width: 100%;
+  max-width: 76px;
+}
+
+.um-dot { color: var(--muted); }
+
+.um-nowrap { white-space: nowrap; }
+
+/* base.css sizes every svg 22 px: pictures that fill their width need height: auto. */
+/* The cube net, an arrow, and the folded cube (shaded faces, a ? on top). */
+.um-net { width: 100%; max-width: 300px; height: auto; }
+.um-net rect { fill: color-mix(in srgb, var(--primary) 7%, var(--surface)); stroke: var(--ink); stroke-width: 1.5; }
+.um-net text { fill: var(--ink); font: 600 16px var(--font); text-anchor: middle; dominant-baseline: middle; }
+.um-net .arrow { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.um-net .top, .um-net .left, .um-net .right { stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.um-net .top { fill: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+.um-net .left { fill: color-mix(in srgb, var(--primary) 34%, var(--surface)); }
+.um-net .right { fill: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.um-net .q { fill: var(--ink); font-size: 15px; }
+
+/* Input → output, in three columns: inputs to the right, arrows in line, outputs to the left. */
+.um-map {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  column-gap: 14px;
+  row-gap: 4px;
+  align-items: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Each side a row of its own, shapes centred on the line. */
+.um-map > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.um-map > span:nth-child(3n + 1) { justify-content: flex-end; text-align: right; }
+.um-map > span:nth-child(3n) { justify-content: flex-start; text-align: left; }
+
+.um-map i {
+  font-style: normal;
+  color: var(--muted);
+}
+
+/* Sums of shapes: each row's shapes to the right of =, totals to the left, a line, then ? */
+.um-eq {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 12px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  --shape: 1.5em;
+}
+
+.um-eq > .l {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.um-eq > .r { justify-self: start; }
+
+.um-eq i {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.um-eq > hr {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* A number pyramid of equal boxes, laid like bricks: each row centred on the one below. The
+   top box (the ?) in the theme colour. */
+.um-pyramid {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+}
+
+.um-pyramid > div {
+  display: flex;
+  gap: 5px;
+}
+
+.um-pyramid b {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  font-size: 1.45rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.um-pyramid b.top {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* Paper folding: the sheet, how it folds (an arrow), the flap, the punched holes. */
+.um-paper {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+}
+
+.um-paper.opened {
+  width: 76px;
+}
+
+.um-paper .paper { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; }
+.um-paper .ghost { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.um-paper .flap { fill: color-mix(in srgb, var(--primary) 16%, var(--surface)); stroke: var(--ink); stroke-width: 1.4; }
+.um-paper .crease { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.um-paper .hole { fill: var(--ink); }
+.um-paper .fold-arrow { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; marker-end: none; }
+.um-paper .next { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The route map: roads, distance pills, and the places. */
+.um-route {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+}
+
+.um-route line {
+  stroke: color-mix(in srgb, var(--primary) 35%, var(--surface));
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.um-route .km rect {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.um-route .km text {
+  fill: var(--ink);
+  font: 700 12.5px var(--font);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.um-route .place circle {
+  fill: var(--primary);
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+
+.um-route .place text {
+  fill: var(--primary-ink);
+  font: 800 15px var(--font);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.um-flow {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.um-flow span {
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.um-flow i {
+  font-style: normal;
+  color: var(--muted);
+}
+
+.um-digits {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  padding-left: 0.3em;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+
+/* The word to remember for the whole test. */
+.um-remember {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--primary);
+}
+
+.um-words {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.um-big {
+  font-size: 1.8rem;
+}
+
+.um-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 18px;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.um-pairs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.um-count {
+  font-size: 1.3rem;
+}
+
+.um-stroop {
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+/* Objects to memorise (line drawings), and as answers in a row of boxes. */
+.um-objects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 16px;
+}
+
+.um-objects .ico {
+  width: 40px;
+  height: 40px;
+}
+
+.um-opts.tiles .ico {
+  width: 38px;
+  height: 38px;
+}
+
+/* Simon's pad: four coloured tiles, 1 red, 2 blue, 3 green, 4 yellow; the one flashing lights up. */
+.um-simon {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 190px;
+}
+
+.um-simon span,
+.um-cells.sequence .um-cell {
+  --c: #e05252;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 16px;
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c));
+  transition: filter 0.12s, transform 0.12s, box-shadow 0.12s, opacity 0.12s;
+}
+
+.um-simon span:nth-child(2), .um-cells.sequence .um-cell:nth-child(2) { --c: #3f73e0; }
+.um-simon span:nth-child(3), .um-cells.sequence .um-cell:nth-child(3) { --c: #2e9e5b; }
+.um-simon span:nth-child(4), .um-cells.sequence .um-cell:nth-child(4) { --c: #e2ab17; }
+
+/* While flashing, the others dim and the lit one glows. */
+.um-simon span {
+  opacity: 0.35;
+}
+
+.um-simon span.lit,
+.um-cells.sequence .um-cell.flash {
+  opacity: 1;
+  transform: scale(1.07);
+  filter: brightness(1.12) saturate(1.15);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent), 0 8px 22px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+/* The choices: soft buttons in the theme colour, the chosen one filled. */
+.um-opts {
+  display: grid;
+  gap: 10px;
+}
+
+.um-opts.pics,
+.um-opts.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* A row of letter boxes (the cube's faces). */
+.um-opts.tiles {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.um-opts.tiles .um-opt {
+  justify-content: center;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-color: var(--line);
+  background: var(--surface);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.um-opts.tiles .um-opt.selected {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.um-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 14px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.um-opt:active {
+  transform: scale(0.985);
+}
+
+.um-opt.selected {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.um-letter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.um-opts.pics .um-opt {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 92px;
+  padding: 10px 8px;
+  font-size: 1.2rem;
+}
+
+.um-opts.pics .um-letter {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 20px;
+  height: 20px;
+  font-size: 0.66rem;
+}
+
+.um-opts.pics .um-tile {
+  width: 66px;
+}
+
+.um-opts.pics {
+  --shape: 1.5em;
+}
+
+.um-opt-body {
+  min-width: 0;
+}
+
+/* Squares: spatial memory, Simon, search. */
+.um-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 6px;
+  width: 100%;
+  max-width: 290px;
+  margin: 0 auto 12px;
+}
+
+.um-cells.sequence {
+  max-width: 200px;
+  gap: 10px;
+}
+
+.um-cell {
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  transition: background 0.12s;
+}
+
+.um-cell[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+/* A picked square also gets a dot, so it reads without relying on colour. */
+.um-cell[aria-pressed='true']::after {
+  content: '';
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--primary-ink);
+}
+
+.um-cell.flash {
+  background: var(--gold-2);
+  color: var(--gold-ink);
+}
+
+.um-cell svg {
+  width: 62%;
+  height: 62%;
+}
+
+/* Letters and digits to tell apart (Q and O, 6 and 9, b and d). */
+.um-glyph {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.um-picks {
+  margin: 4px 0 20px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.um-cell-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  max-width: 290px;
+  margin: 0 auto;
+}
+
+.um-input {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+}
+
+.um-input input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.15em;
+}
+
+.um-input input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.um-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0 max(6px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--track);
+}
+
+.um-nav {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.um-count {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+
+.um-foot .um-count {
+  font-size: 0.9rem;
+}
+
+.um-count b {
+  color: var(--ink);
+}
+
+/* The start card: nothing is timed until Mula. */
+.um-start {
+  margin: auto 0;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--track);
+  border-radius: 22px;
+  padding: 22px 18px 18px;
+  box-shadow: var(--shadow);
+}
+
+.um-start h2 {
+  margin: 10px 0 6px;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.um-start p {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+
+.um-start-tips {
+  text-align: left;
+  margin: 0 0 18px;
+  padding-left: 1.2em;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.um-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- result ---------- */
+.um-hero {
+  position: relative;
+  margin-top: 4px;
+  padding: 16px 16px 20px;
+  border-radius: 24px;
+  text-align: center;
+  color: var(--primary-ink);
+  background: linear-gradient(140deg, var(--primary), color-mix(in srgb, var(--primary) 62%, #000));
+  box-shadow: var(--shadow);
+}
+
+.um-hero #res-home {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: var(--primary-ink);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.um-hero-tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  margin-bottom: 10px;
+}
+
+.um-hero-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.um-hero-sub {
+  font-size: 0.82rem;
+  opacity: 0.85;
+  margin-bottom: 14px;
+  min-height: 1em;
+}
+
+.um-iq {
+  width: 136px;
+  height: 136px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  border: 5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: rise 0.45s ease both;
+}
+
+.um-iq small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+
+.um-iq b {
+  font-size: 2.9rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.um-rank {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.um-pct {
+  font-size: 0.82rem;
+  opacity: 0.9;
+}
+
+.um-res-body {
+  padding-bottom: 28px;
+}
+
+.um-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.um-stats div {
+  background: var(--surface);
+  border: 1px solid var(--track);
+  border-radius: 14px;
+  padding: 10px 4px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.um-stats div.hl {
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+}
+
+.um-stats dt {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.um-stats dd {
+  margin: 2px 0 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.um-reason {
+  margin: 4px 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.res-submit {
+  min-height: 24px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.res-submit.ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.res-submit.err {
+  color: var(--bad);
+}
+
+.um-h {
+  margin: 18px 0 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.um-radar {
+  background: var(--surface);
+  border: 1px solid var(--track);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+}
+
+.um-radar svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 330px;
+  margin: 0 auto;
+}
+
+.um-radar .r-grid { fill: none; stroke: var(--line); stroke-width: 1; }
+.um-radar .r-area { fill: color-mix(in srgb, var(--primary) 25%, transparent); stroke: var(--primary); stroke-width: 2.2; stroke-linejoin: round; }
+.um-radar .r-label { fill: var(--ink-2); font: 600 10.5px var(--font); text-anchor: middle; dominant-baseline: middle; }
+
+.um-bars {
+  border: 1px solid var(--track);
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.um-bar div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.um-bar b {
+  color: var(--primary);
+}
+
+.um-bar i {
+  display: block;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.um-bar u {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  text-decoration: none;
+}
+
+.um-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.um-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.um-actions-row .btn {
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .um-body, .um-iq, .um-timer.warn { animation: none; }
+  .um-progress i { transition: none; }
+}

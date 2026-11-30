@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Uji Minda</title>
+  <meta name="description" content="Uji Minda: ujian IQ kampus. 20 soalan rawak merentasi 8 domain kognitif dalam 10 minit, dengan Cabaran Harian yang sama untuk semua.">
+  <meta name="theme-color" content="#7b1fa2">
+  <script src="../shared/theme-boot.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../shared/puzzle-page.css">
+  <link rel="stylesheet" href="css/uji-minda.css">
+  <!-- modulepreload:start (tools/preload.mjs) -->
+  <link rel="modulepreload" href="js/rules.js">
+  <link rel="modulepreload" href="../shared/rng.js">
+  <link rel="modulepreload" href="js/bank.js">
+  <link rel="modulepreload" href="../shared/icons.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="../shared/profile.js">
+  <link rel="modulepreload" href="../shared/shared-store.js">
+  <link rel="modulepreload" href="../shared/profile-options.js">
+  <link rel="modulepreload" href="../shared/select.js">
+  <link rel="modulepreload" href="../shared/uuid.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/board.js">
+  <link rel="modulepreload" href="../shared/reload.js">
+  <!-- modulepreload:end -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-screen="home">
+  <div id="app">
+    <!-- Laman utama -->
+    <section id="screen-home" class="screen screen-home">
+      <header class="home-head">
+        <!-- Only when opened from Arked Warga (html.from-arked): back to the game hub. -->
+        <button type="button" class="icon-btn" id="btn-hub" aria-label="Kembali ke Arked Warga">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="profile-chip" id="profile-chip">
+          <span class="avatar" id="chip-avatar" aria-hidden="true">?</span>
+          <span class="chip-text">
+            <strong id="chip-name">Tetapkan profil</strong>
+            <small id="chip-meta">Nama, kategori &amp; kampus</small>
+          </span>
+        </button>
+        <div class="head-actions">
+          <button type="button" class="icon-btn" id="btn-help" aria-label="Cara bermain">?</button>
+          <!-- Only inside AppsWarga, unless opened from Arked Warga: leaves the webapp. -->
+          <button type="button" class="icon-btn" id="btn-close-app" aria-label="Tutup permainan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="puzzle-brand">
+        <img src="icon.svg" alt="" width="84" height="84">
+        <h1>Uji Minda</h1>
+        <p>Ujian IQ dengan soalan rawak merentasi 8 domain kognitif.</p>
+      </div>
+
+      <ul class="um-facts">
+        <li><b>20</b><span>soalan</span></li>
+        <li><b>10:00</b><span>minit</span></li>
+        <li><b>8</b><span>domain</span></li>
+      </ul>
+
+      <ul class="um-pills" aria-label="Domain">
+        <li>Abstrak</li><li>Visual &amp; Spatial</li><li>Numerik</li><li>Memori Kerja</li>
+        <li>Logik</li><li>Kelajuan</li><li>Verbal</li><li>Pemikiran Kritis</li>
+      </ul>
+
+      <!-- The two ways to play, side by side (as in Lif Fakulti and Jalan Pulang). -->
+      <div class="um-modes">
+        <article class="um-mode um-mode-daily">
+          <div class="um-mode-top">
+            <span class="tag tag-gold">Cabaran Harian</span>
+            <span class="um-mode-date" id="daily-date"></span>
+          </div>
+          <p class="um-mode-text" id="daily-status">Soalan sama untuk semua pemain. Satu cubaan sehari.</p>
+          <button type="button" class="btn btn-gold" id="btn-daily">Main</button>
+        </article>
+        <article class="um-mode um-mode-free">
+          <div class="um-mode-top"><span class="tag">Main Bebas</span></div>
+          <p class="um-mode-text">20 soalan baharu setiap kali. Main sebanyak mana suka!</p>
+          <button type="button" class="btn btn-primary" id="btn-free">Main</button>
+        </article>
+      </div>
+
+      <div class="puzzle-settings um-settings" role="group" aria-label="Tetapan">
+        <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
+          <span class="switch-text"><strong>Bunyi</strong><small id="set-sound-hint">Kesan bunyi</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-ghost btn-wide" id="btn-board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Papan Markah
+      </button>
+
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.0. Ketik untuk muat semula permainan.">Versi 1.0</button>
+    </section>
+
+    <!-- Ujian -->
+    <section id="screen-game" class="screen screen-game" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-quit" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid">
+          <span class="bar-title" id="game-title">Uji Minda</span>
+          <span class="bar-sub" id="game-domain">Penilaian kognitif</span>
+        </div>
+        <span class="um-timer" id="timer" role="timer" aria-label="Masa berbaki"><i data-icon="clock"></i><b id="timer-text">10:00</b></span>
+      </header>
+      <div class="um-progress" aria-hidden="true"><i id="progress"></i></div>
+      <main class="um-body" id="q-body"></main>
+      <footer class="um-foot" id="q-foot">
+        <button type="button" class="um-nav" id="btn-skip">Langkau</button>
+        <span class="um-count"><b id="q-now">1</b> daripada <b>20</b></span>
+        <button type="button" class="um-nav" id="btn-finish">Tamat</button>
+      </footer>
+      <!-- For screen readers: each new question. -->
+      <p class="um-sr" id="sr" aria-live="polite"></p>
+    </section>
+
+    <!-- Keputusan -->
+    <section id="screen-result" class="screen screen-result" hidden>
+      <div class="um-hero">
+        <button type="button" class="icon-btn" id="res-home" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="um-hero-tag" id="res-mode">Keputusan</span>
+        <div class="um-hero-name" id="res-name"></div>
+        <div class="um-hero-sub" id="res-campus"></div>
+        <div class="um-iq"><small>Anggaran IQ</small><b id="res-iq">100</b></div>
+        <div class="um-rank" id="res-rank"></div>
+        <div class="um-pct" id="res-pct"></div>
+      </div>
+      <div class="um-res-body">
+        <dl class="um-stats">
+          <div><dt>Betul</dt><dd id="res-correct">0/20</dd></div>
+          <div class="hl"><dt>Markah</dt><dd id="res-points">0</dd></div>
+          <div><dt>Masa</dt><dd id="res-time">0:00</dd></div>
+        </dl>
+        <p class="um-reason" id="res-reason"></p>
+        <div class="res-submit" id="res-submit" role="status"></div>
+
+        <h3 class="um-h">Profil 8 domain</h3>
+        <div class="um-radar" id="res-radar"></div>
+        <div class="um-bars" id="res-bars"></div>
+
+        <div class="um-actions">
+          <button type="button" class="btn btn-primary" id="res-again">Main Lagi</button>
+          <div class="um-actions-row">
+            <button type="button" class="btn btn-ghost" id="res-share">Kongsi</button>
+            <button type="button" class="btn btn-ghost" id="res-board">Papan Markah</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Papan markah -->
+    <section id="screen-board" class="screen screen-board" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-board-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Papan Markah</span><span class="bar-sub" id="board-sub"></span></div>
+        <button type="button" class="icon-btn" id="btn-board-refresh" aria-label="Muat semula">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="daily" aria-selected="true">Hari Ini</button>
+        <button type="button" role="tab" data-tab="alltime" aria-selected="false">Keseluruhan</button>
+        <button type="button" role="tab" data-tab="campus" aria-selected="false">Kampus</button>
+      </div>
+      <div class="lb-body" id="lb-body" role="tabpanel"></div>
+    </section>
+  </div>
+
+  <!-- Profil -->
+  <dialog id="dlg-profile" class="dialog">
+    <form id="profile-form" method="dialog" novalidate>
+      <h2>Profil Pemain</h2>
+      <p class="muted">Digunakan dalam semua permainan dan papan markah.</p>
+      <label class="field">
+        <span>Nama panggilan</span>
+        <input id="pf-name" name="nickname" maxlength="20" required autocomplete="nickname" placeholder="cth. Siti_FSKM">
+      </label>
+      <label class="field">
+        <span>Kategori</span>
+        <span class="select-wrap"><select id="pf-type" name="user_type" required aria-describedby="pf-type-hint"></select></span>
+        <small class="field-hint" id="pf-type-hint" hidden></small>
+      </label>
+      <label class="field">
+        <span>Kampus</span>
+        <span class="select-wrap"><select id="pf-campus" name="campus" required></select></span>
+      </label>
+      <p class="form-error" id="pf-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pf-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ending the test early (Tamat, ‹ or the phone's Back): ask first. -->
+  <dialog id="dlg-leave" class="dialog" aria-labelledby="leave-title">
+    <h2 id="leave-title">Tamatkan ujian?</h2>
+    <p class="muted" id="leave-text"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="leave-go">Tamatkan</button>
+      <button type="button" class="btn btn-primary" id="leave-stay">Teruskan</button>
+    </div>
+  </dialog>
+
+  <!-- Cara bermain -->
+  <dialog id="dlg-help" class="dialog">
+    <h2>Cara Bermain</h2>
+    <ol class="help-list">
+      <li><b>20 soalan</b> rawak daripada 8 domain: abstrak, visual, nombor, memori, logik, kelajuan, verbal dan pemikiran kritis.</li>
+      <li>Ada <b>10 minit</b> untuk semuanya. Markah dan anggaran IQ ditunjukkan di hujung.</li>
+      <li>Soalan memori: <b>hafal</b> paparan, ia hilang selepas beberapa saat.</li>
+      <li>Buntu? <b>Langkau</b>. Mahu berhenti? <b>Tamat</b> untuk kira markah sekarang.</li>
+      <li><b>Cabaran Harian</b>: soalan sama untuk semua, satu cubaan sehari. Anggaran IQ hanya untuk hiburan.</li>
+    </ol>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

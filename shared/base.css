@@ -119,6 +119,14 @@ svg {
   flex: none;
 }
 
+/* The kit's drawn icons (icons.js), sized to the text around them. A class, not svg.ico, so a
+   game's own size for one (.ico-heart, later in its CSS) wins. */
+.ico {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+
 /* ---------- buttons ---------- */
 .btn {
   border: 0;

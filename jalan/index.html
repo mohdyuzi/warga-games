@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jalan Pulang</title>
+  <meta name="description" content="Jalan pulang ke rumah yang penuh helah: lubang tiba-tiba, paku, lori laju dan durian jatuh. Setiap kali mati, helahnya berubah!">
+  <meta name="theme-color" content="#1f7a4d">
+  <script src="../shared/theme-boot.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="css/jalan.css">
+  <!-- modulepreload:start (tools/preload.mjs) -->
+  <link rel="modulepreload" href="js/road.js">
+  <link rel="modulepreload" href="js/gen.js">
+  <link rel="modulepreload" href="js/scene.js">
+  <link rel="modulepreload" href="../shared/rng.js">
+  <link rel="modulepreload" href="../shared/icons.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="../shared/profile.js">
+  <link rel="modulepreload" href="../shared/shared-store.js">
+  <link rel="modulepreload" href="../shared/profile-options.js">
+  <link rel="modulepreload" href="../shared/select.js">
+  <link rel="modulepreload" href="../shared/uuid.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/board.js">
+  <link rel="modulepreload" href="../shared/reload.js">
+  <!-- modulepreload:end -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-screen="home">
+  <div id="app">
+    <!-- Laman utama -->
+    <section id="screen-home" class="screen screen-home">
+      <header class="home-head">
+        <!-- Only when opened from Arked Warga (html.from-arked): back to the game hub. -->
+        <button type="button" class="icon-btn" id="btn-hub" aria-label="Kembali ke Arked Warga">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="profile-chip" id="profile-chip">
+          <span class="avatar" id="chip-avatar" aria-hidden="true">?</span>
+          <span class="chip-text">
+            <strong id="chip-name">Tetapkan profil</strong>
+            <small id="chip-meta">Nama, kategori &amp; kampus</small>
+          </span>
+        </button>
+        <div class="head-actions">
+          <button type="button" class="icon-btn" id="btn-help" aria-label="Cara bermain">?</button>
+          <!-- Only inside AppsWarga, unless opened from Arked Warga: leaves the webapp. -->
+          <button type="button" class="icon-btn" id="btn-close-app" aria-label="Tutup permainan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="jl-brand">
+        <img src="icon.svg" alt="" width="84" height="84">
+        <h1>Jalan Pulang</h1>
+        <p>Jalan pulang ke rumah. Senang, kan? Tapi jalan ni penuh helah, dan setiap kali mati, helahnya berubah!</p>
+      </div>
+
+      <ul class="jl-facts">
+        <li><b>10</b><span>tahap</span></li>
+        <li><b><i data-icon="dice"></i></b><span>helah rawak</span></li>
+        <li><b><i data-icon="heart"></i>×3</b><span>+1 setiap tahap lulus</span></li>
+      </ul>
+
+      <!-- The two ways to play, side by side (as in Lif Fakulti). -->
+      <div class="jl-modes">
+        <article class="jl-mode jl-mode-daily">
+          <div class="jl-mode-top">
+            <span class="tag tag-gold">Cabaran Harian</span>
+            <span class="jl-mode-date" id="daily-date"></span>
+          </div>
+          <p class="jl-mode-text" id="daily-status">Jalan sama untuk semua pemain. Satu cubaan sehari.</p>
+          <button type="button" class="btn btn-gold" id="btn-daily">Main</button>
+        </article>
+        <article class="jl-mode jl-mode-free">
+          <div class="jl-mode-top"><span class="tag">Main Bebas</span></div>
+          <p class="jl-mode-text">Helah baharu setiap kali. Main sebanyak mana suka!</p>
+          <button type="button" class="btn btn-primary" id="btn-play">Main</button>
+        </article>
+      </div>
+
+      <div class="jl-settings" role="group" aria-label="Tetapan">
+        <!-- The runner: a man in a songkok, or a woman in a tudung (main.js, kept on this phone). -->
+        <div class="jl-watak">
+          <span class="switch-text" id="watak-label">
+            <strong>Watak</strong>
+            <small>Pilih pelari anda</small>
+          </span>
+          <div class="jl-watak-opts" id="set-watak" role="radiogroup" aria-labelledby="watak-label">
+            <button type="button" role="radio" aria-checked="true" data-watak="lelaki" aria-label="Lelaki">
+              <svg viewBox="0 4.5 40 40" aria-hidden="true">
+                <ellipse cx="20" cy="32" rx="11" ry="8.5" fill="#2f9e6a"/>
+                <circle cx="20" cy="20" r="7.5" fill="#f4c89a"/>
+                <rect x="12.6" y="9.6" width="14.8" height="5.2" fill="#141414"/>
+                <rect x="12.6" y="14" width="14.8" height="0.8" fill="#ffd54a"/>
+                <circle cx="17.4" cy="20" r="1.1" fill="#141414"/>
+                <circle cx="22.6" cy="20" r="1.1" fill="#141414"/>
+              </svg>
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-watak="perempuan" aria-label="Perempuan">
+              <svg viewBox="0 4.5 40 40" aria-hidden="true">
+                <!-- A long tudung over the whole body, as in the game. -->
+                <path d="M20 9c7.4 0 9.6 5.6 9 10.6 1.5 4 3 8.6 3.4 16.4-3.6 2.4-8 3.2-12.4 3.2s-8.8-.8-12.4-3.2C8 28.2 9.5 23.6 11 19.6 10.4 14.6 12.6 9 20 9z" fill="#e85d8f"/>
+                <path d="M16.6 28c-.6 3-.7 6.2-.4 9.4M23.4 28c.6 3 .7 6.2.4 9.4" fill="none" stroke="#c4436f" stroke-width="0.9" stroke-linecap="round"/>
+                <ellipse cx="20" cy="19.6" rx="6" ry="6.8" fill="#f4c89a" stroke="#c4436f" stroke-width="0.9"/>
+                <circle cx="17.6" cy="19.8" r="1.1" fill="#141414"/>
+                <circle cx="22.4" cy="19.8" r="1.1" fill="#141414"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <strong>Bunyi</strong>
+            <small id="set-sound-hint">Kesan bunyi</small>
+          </span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-wide" id="btn-board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Papan Markah
+      </button>
+
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.1. Ketik untuk muat semula permainan.">Versi 1.1</button>
+    </section>
+
+    <!-- Permainan -->
+    <section id="screen-game" class="screen screen-game" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-quit" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid">
+          <span class="bar-title" id="game-title">Tahap 1/10</span>
+          <span class="bar-sub" id="game-sub">0 mata</span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="Rehat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="jl-status">
+        <span class="jl-lives" id="lives" role="img" aria-label="Nyawa"></span>
+        <span class="jl-clock">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9.5v4.2l2.6 1.6M10 3h4M12 3v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b id="clock">0:00</b>
+        </span>
+      </div>
+      <!-- A first-timer's hint (main.js showHint), under the counts for a few seconds. -->
+      <p class="jl-hint" id="hint" role="status" aria-live="polite" hidden></p>
+      <div class="jl-stage" id="stage">
+        <canvas id="road" aria-label="Jalan ke rumah"></canvas>
+        <div class="jl-overlay" id="overlay" hidden>
+          <div class="jl-card" id="overlay-card"></div>
+        </div>
+      </div>
+      <div class="jl-pads" data-own-touch>
+        <div class="jl-move">
+          <button type="button" class="jl-pad" data-key="left" aria-label="Kiri">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="jl-pad" data-key="right" aria-label="Kanan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <button type="button" class="jl-pad jl-jump" data-key="jump" aria-label="Lompat">LOMPAT</button>
+      </div>
+    </section>
+
+    <!-- Keputusan -->
+    <section id="screen-result" class="screen screen-result" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="res-home" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="jl-result">
+        <div class="jl-result-badge" id="res-badge" aria-hidden="true"></div>
+        <h2 id="res-title"></h2>
+        <p class="res-mode" id="res-mode"></p>
+        <dl class="res-stats">
+          <div><dt>Tahap</dt><dd id="res-levels"></dd></div>
+          <div><dt>Mati</dt><dd id="res-deaths"></dd></div>
+          <div class="hl"><dt>Markah</dt><dd id="res-score"></dd></div>
+        </dl>
+        <p class="res-extra" id="res-extra"></p>
+        <div class="res-submit" id="res-submit" role="status"></div>
+        <div class="res-actions">
+          <button type="button" class="btn btn-primary" id="res-again">Main Lagi</button>
+          <div class="res-row">
+            <button type="button" class="btn btn-ghost" id="res-share">Kongsi</button>
+            <button type="button" class="btn btn-ghost" id="res-board">Papan Markah</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Papan markah -->
+    <section id="screen-board" class="screen screen-board" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-board-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Papan Markah</span><span class="bar-sub" id="board-sub"></span></div>
+        <button type="button" class="icon-btn" id="btn-board-refresh" aria-label="Muat semula">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="daily" aria-selected="true">Hari Ini</button>
+        <button type="button" role="tab" data-tab="alltime" aria-selected="false">Keseluruhan</button>
+        <button type="button" role="tab" data-tab="campus" aria-selected="false">Kampus</button>
+      </div>
+      <div class="lb-body" id="lb-body" role="tabpanel"></div>
+    </section>
+  </div>
+
+  <!-- Profil -->
+  <dialog id="dlg-profile" class="dialog">
+    <form id="profile-form" method="dialog" novalidate>
+      <h2>Profil Pemain</h2>
+      <p class="muted">Digunakan dalam semua permainan dan papan markah.</p>
+      <label class="field">
+        <span>Nama panggilan</span>
+        <input id="pf-name" name="nickname" maxlength="20" required autocomplete="nickname" placeholder="cth. Siti_FSKM">
+      </label>
+      <label class="field">
+        <span>Kategori</span>
+        <span class="select-wrap"><select id="pf-type" name="user_type" required aria-describedby="pf-type-hint"></select></span>
+        <small class="field-hint" id="pf-type-hint" hidden></small>
+      </label>
+      <label class="field">
+        <span>Kampus</span>
+        <span class="select-wrap"><select id="pf-campus" name="campus" required></select></span>
+      </label>
+      <p class="form-error" id="pf-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pf-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cara bermain -->
+  <dialog id="dlg-help" class="dialog">
+    <h2>Cara Bermain</h2>
+    <ol class="help-list">
+      <li>Bawa watak anda pulang ke <b>rumah</b> di hujung setiap tahap.</li>
+      <li>Butang <b>kiri</b> dan <b>kanan</b> untuk bergerak, <b>LOMPAT</b> untuk melompat. Tekan lama, lompat lebih tinggi.</li>
+      <li>Jalan ini <b>penuh helah</b>, dan setiap kali mati, <b>helahnya bertukar</b>!</li>
+      <li>Tak semua helah perlu lompat. Kadang-kadang lebih baik <b>berhenti</b>, <b>undur</b> atau <b>jangan lompat</b>. Rumah berkunci? Kuncinya di belakang.</li>
+      <li><b>3 nyawa</b> untuk seluruh permainan. Lulus tahap, dapat balik 1. Cepat dan kurang mati, markah lebih.</li>
+    </ol>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

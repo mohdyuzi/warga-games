@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lif Fakulti</title>
+  <meta name="description" content="Pukul 7:30 pagi, semua orang nak naik lif! Hantar pelajar, pensyarah dan penghantar makanan ke tingkat mereka sebelum mereka hilang sabar dan naik tangga.">
+  <meta name="theme-color" content="#7b1fa2">
+  <script src="../shared/theme-boot.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="css/lif.css">
+  <!-- modulepreload:start (tools/preload.mjs) -->
+  <link rel="modulepreload" href="js/rules.js">
+  <link rel="modulepreload" href="../shared/rng.js">
+  <link rel="modulepreload" href="js/scene.js">
+  <link rel="modulepreload" href="../shared/icons.js">
+  <link rel="modulepreload" href="js/round.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="../shared/profile.js">
+  <link rel="modulepreload" href="../shared/shared-store.js">
+  <link rel="modulepreload" href="../shared/profile-options.js">
+  <link rel="modulepreload" href="../shared/select.js">
+  <link rel="modulepreload" href="../shared/uuid.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/board.js">
+  <link rel="modulepreload" href="../shared/reload.js">
+  <!-- modulepreload:end -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-screen="home">
+  <div id="app">
+    <!-- Laman utama -->
+    <section id="screen-home" class="screen screen-home">
+      <header class="home-head">
+        <!-- Only when opened from Arked Warga (html.from-arked): back to the game hub. -->
+        <button type="button" class="icon-btn" id="btn-hub" aria-label="Kembali ke Arked Warga">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="profile-chip" id="profile-chip">
+          <span class="avatar" id="chip-avatar" aria-hidden="true">?</span>
+          <span class="chip-text">
+            <strong id="chip-name">Tetapkan profil</strong>
+            <small id="chip-meta">Nama, kategori &amp; kampus</small>
+          </span>
+        </button>
+        <div class="head-actions">
+          <button type="button" class="icon-btn" id="btn-help" aria-label="Cara bermain">?</button>
+          <!-- Only inside AppsWarga, unless opened from Arked Warga: leaves the webapp. -->
+          <button type="button" class="icon-btn" id="btn-close-app" aria-label="Tutup permainan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="lf-brand">
+        <img src="icon.svg" alt="" width="84" height="84">
+        <h1>Lif Fakulti</h1>
+        <p>Pukul 7:30 pagi, dan semua orang nak naik lif! Hantar mereka ke tingkat masing-masing sebelum mereka hilang sabar.</p>
+      </div>
+
+      <div class="lf-cards">
+        <article class="lf-card lf-card-daily">
+          <div class="lf-card-top">
+            <span class="tag tag-gold">Cabaran Harian</span>
+            <span class="lf-card-date" id="daily-date"></span>
+          </div>
+          <p class="lf-card-text" id="daily-status">Sama untuk semua pemain. Satu cubaan sehari.</p>
+          <button type="button" class="btn btn-gold" id="btn-daily">Main</button>
+        </article>
+        <article class="lf-card lf-card-free">
+          <div class="lf-card-top"><span class="tag">Main Bebas</span></div>
+          <p class="lf-card-text">Makin lama makin sesak. Bertahan selagi boleh!</p>
+          <button type="button" class="btn btn-primary" id="btn-free">Main</button>
+        </article>
+      </div>
+
+      <div class="lf-settings" role="group" aria-label="Tetapan">
+        <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <strong>Bunyi</strong>
+            <small id="set-sound-hint">Kesan bunyi</small>
+          </span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-ghost btn-wide" id="btn-board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Papan Markah
+      </button>
+
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.0. Ketik untuk muat semula permainan.">Versi 1.0</button>
+    </section>
+
+    <!-- Permainan -->
+    <section id="screen-game" class="screen screen-game" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-quit" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid">
+          <span class="bar-title" id="game-title">Cabaran Harian</span>
+          <span class="bar-sub" id="game-sub">0 mata</span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="Rehat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="lf-status">
+        <span class="lf-lives" id="lives" role="img" aria-label="Kesabaran"></span>
+        <span class="lf-count" aria-label="Dihantar"><i data-icon="person"></i><b id="delivered">0</b></span>
+        <span class="lf-power" id="power" hidden></span>
+        <span class="lf-clock" id="clock-wrap"><i data-icon="clock"></i><b id="clock">07:30</b></span>
+      </div>
+      <div class="lf-stage" id="stage">
+        <canvas id="building" aria-label="Bangunan fakulti dan lif. Ketik tingkat untuk hantar lif ke sana."></canvas>
+        <!-- The lift panel's buttons for screen readers and keyboards, over the drawn ones (main.js). -->
+        <div class="lf-floor-btns" id="floor-btns" role="group" aria-label="Panel lif"></div>
+        <div class="lf-overlay" id="overlay" hidden>
+          <div class="lf-dialog-card" id="overlay-card"></div>
+        </div>
+      </div>
+      <p class="lf-tip" id="tip"><span>Ketik tingkat untuk hantar lif</span></p>
+      <!-- A phone held sideways leaves the floors too small: ask for it upright (lif.css). -->
+      <div class="lf-rotate" role="alert">
+        <i data-icon="phone"></i>
+        <p>Pusing telefon ke menegak untuk main.</p>
+      </div>
+    </section>
+
+    <!-- Keputusan -->
+    <section id="screen-result" class="screen screen-result" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="res-home" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="lf-result">
+        <div class="lf-result-badge" id="res-badge" aria-hidden="true"></div>
+        <h2 id="res-title"></h2>
+        <p class="res-mode" id="res-mode"></p>
+        <dl class="res-stats">
+          <div><dt>Dihantar</dt><dd id="res-delivered"></dd></div>
+          <div><dt>Naik tangga</dt><dd id="res-angry"></dd></div>
+          <div class="hl"><dt>Markah</dt><dd id="res-score"></dd></div>
+        </dl>
+        <p class="res-extra" id="res-extra"></p>
+        <div class="res-submit" id="res-submit" role="status"></div>
+        <div class="res-actions">
+          <button type="button" class="btn btn-primary" id="res-again">Main Lagi</button>
+          <div class="res-row">
+            <button type="button" class="btn btn-ghost" id="res-share">Kongsi</button>
+            <button type="button" class="btn btn-ghost" id="res-board">Papan Markah</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Papan markah -->
+    <section id="screen-board" class="screen screen-board" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-board-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Papan Markah</span><span class="bar-sub" id="board-sub"></span></div>
+        <button type="button" class="icon-btn" id="btn-board-refresh" aria-label="Muat semula">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="daily" aria-selected="true">Hari Ini</button>
+        <button type="button" role="tab" data-tab="alltime" aria-selected="false">Keseluruhan</button>
+        <button type="button" role="tab" data-tab="campus" aria-selected="false">Kampus</button>
+      </div>
+      <div class="lb-body" id="lb-body" role="tabpanel"></div>
+    </section>
+  </div>
+
+  <!-- Profil -->
+  <dialog id="dlg-profile" class="dialog">
+    <form id="profile-form" method="dialog" novalidate>
+      <h2>Profil Pemain</h2>
+      <p class="muted">Digunakan dalam semua permainan dan papan markah.</p>
+      <label class="field">
+        <span>Nama panggilan</span>
+        <input id="pf-name" name="nickname" maxlength="20" required autocomplete="nickname" placeholder="cth. Siti_FSKM">
+      </label>
+      <label class="field">
+        <span>Kategori</span>
+        <span class="select-wrap"><select id="pf-type" name="user_type" required aria-describedby="pf-type-hint"></select></span>
+        <small class="field-hint" id="pf-type-hint" hidden></small>
+      </label>
+      <label class="field">
+        <span>Kampus</span>
+        <span class="select-wrap"><select id="pf-campus" name="campus" required></select></span>
+      </label>
+      <p class="form-error" id="pf-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pf-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cara bermain -->
+  <dialog id="dlg-help" class="dialog">
+    <h2>Cara Bermain</h2>
+    <ol class="help-list">
+      <li><b>Ketik tingkat</b> untuk hantar lif ke sana. Ketik lagi untuk batal.</li>
+      <li>Belon atas kepala tunjuk <b>tingkat yang dituju</b>. Lif muat <b>8 orang</b>.</li>
+      <li>Belon jadi <b>merah</b>? Mereka hilang sabar dan naik tangga, dan anda hilang satu <i data-icon="heart"></i>. Hilang 5, tamat!</li>
+      <li>Hantar cepat untuk <b>markah lebih</b>. Pensyarah dan penghantar makanan bernilai lebih.</li>
+      <li>Berhenti di <b>kuasa</b> yang bercahaya: <i data-icon="laju"></i> lif laju, <i data-icon="teh"></i> semua bersabar, <i data-icon="heart"></i> nyawa kembali.</li>
+    </ol>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
+    </div>
+  </dialog>
+
+  <!-- Keluar dari Cabaran Harian -->
+  <dialog id="dlg-leave" class="dialog" aria-labelledby="leave-title">
+    <h2 id="leave-title">Tamatkan Cabaran Harian?</h2>
+    <p class="muted">Anda hanya ada satu cubaan hari ini. Jika keluar sekarang, cubaan ini tamat dengan markah setakat ini.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="leave-stay">Teruskan</button>
+      <button type="button" class="btn btn-primary" id="leave-go">Tamatkan</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

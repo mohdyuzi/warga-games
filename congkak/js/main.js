@@ -2,6 +2,7 @@
 import { AI, PLAYER, LEVELS, newGame, play, legalMoves, chooseMove, roundPoints, winner } from './rules.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 import { initFromArked, backToArked } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -371,6 +372,7 @@ function openBoard() { show('board'); board.open(); } // shared/board.js: always
 
 function init() {
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   initProfile();
   const help = () => $('#dlg-help').showModal();

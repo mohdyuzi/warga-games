@@ -1,5 +1,6 @@
 import { Game2048, BlockGame, MemoryGame, moveBoard } from './puzzle-engines.js';
 import { initAppsWarga, appsWargaHaptic, closeMiniApp, notifyAppReady } from './appswarga.js';
+import { initTouchButtons } from './touch-buttons.js';
 import { initFromArked, backToArked } from './arked-link.js';
 import { initProfile, loadProfile, withProfile } from './profile.js';
 import { gameKey, readShared, writeShared } from './shared-store.js';
@@ -228,7 +229,7 @@ function renderBlock(grid, controls, fx = {}) {
     b.setAttribute('aria-pressed', String(selectedPiece === i && Boolean(shape)));
     if (shape) b.append(pieceMini(shape, 15, 13)); else b.textContent = '✓';
     b.addEventListener('click', () => { if (dragUsed) { dragUsed = false; return; } unlockPuzzleSound(); selectedPiece = i; playPuzzle('pick'); renderGame(); });
-    b.addEventListener('pointerdown', event => startDrag(event, i));
+    b.dataset.ownTouch = ''; b.addEventListener('pointerdown', event => startDrag(event, i));
     tray.append(b);
   });
   controls.append(tray); $('#game-status').textContent = fx.message ?? 'Seret kepingan ke papan, atau pilih dan ketik petak.';
@@ -437,7 +438,7 @@ function init() {
     for (const rule of config.help) list.append(h('li', null, rule));
     $('#help-text').replaceWith(list);
   } else $('#help-text').textContent = config.help;
-  initFromArked(); initAppsWarga(); initProfile();
+  initTouchButtons(); initFromArked(); initAppsWarga(); initProfile();
   const help = () => $('#dlg-help').showModal(); $('#btn-help').addEventListener('click', help); $('#help-close').addEventListener('click', () => $('#dlg-help').close());
   // Susun Blok: hovering the board with a mouse previews the selected piece; drags follow the pointer.
   $('#game-grid').addEventListener('pointermove', event => { if (gameId === 'blok' && !drag && event.pointerType === 'mouse') showPreview(selectedPiece, cellAt(event.clientX, event.clientY)); });

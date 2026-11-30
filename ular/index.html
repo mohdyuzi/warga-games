@@ -17,6 +17,7 @@
   <link rel="modulepreload" href="js/snake.js">
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
@@ -123,10 +124,10 @@
         </div>
       </div>
       <div class="dpad" id="dpad" aria-label="Arah">
-        <button type="button" class="dpad-btn up" data-dir="up" aria-label="Atas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="dpad-btn left" data-dir="left" aria-label="Kiri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="dpad-btn down" data-dir="down" aria-label="Bawah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="dpad-btn right" data-dir="right" aria-label="Kanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-own-touch class="dpad-btn up" data-dir="up" aria-label="Atas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-own-touch class="dpad-btn left" data-dir="left" aria-label="Kiri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-own-touch class="dpad-btn down" data-dir="down" aria-label="Bawah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-own-touch class="dpad-btn right" data-dir="right" aria-label="Kanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <p class="swipe-hint" id="swipe-hint">Leret pada papan untuk menukar arah.</p>
     </section>

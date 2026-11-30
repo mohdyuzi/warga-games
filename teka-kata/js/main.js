@@ -29,6 +29,7 @@ import {
   closeMiniApp,
   notifyAppReady,
 } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 
 const $ = (sel) => document.querySelector(sel);
 // The profile is shared with Arked Warga and its other games (js/shared-store.js); the rest is
@@ -624,6 +625,7 @@ function init() {
   // Players from before Arked Warga keep their profile and player id (and so their scores).
   migrateLocal('tk.profile', PROFILE_KEY);
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   // In AppsWarga, the profile set in Arked Warga (perhaps on another site) wins.
   syncShared([PROFILE_KEY, PROGRESS_KEY], (key) => {
