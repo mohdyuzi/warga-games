@@ -10,7 +10,7 @@ import { initAppsWarga, appsWargaHaptic, closeMiniApp, notifyAppReady } from '..
 import { initFromArked, backToArked } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
-import { todayKL } from '../../shared/rng.js';
+import { todayKL, hashString } from '../../shared/rng.js';
 import * as lb from '../../shared/leaderboard.js';
 import { createBoard } from '../../shared/board.js';
 import { hardReload } from '../../shared/reload.js';
@@ -22,6 +22,8 @@ const board = createBoard({ game: GAME_ID }); // Papan Markah (shared/board.js)
 const SCREENS = ['home', 'game', 'result', 'board'];
 const K = {
   stats: 'raja-ping-pong.stats', settings: 'raja-ping-pong.settings', progress: 'raja-ping-pong.progress', seenHelp: 'raja-ping-pong.seenHelp',
+  daily: 'raja-ping-pong.daily', // today's Cabaran Harian: { date, status ('playing' · 'done'), result }
+  live: 'raja-ping-pong.live', // a match under way: { daily, date, bot, startedAt }, so one cut off counts as lost
 };
 const SPIN_HEX = { top: '#ff9100', back: '#18d8ff', side: '#d05cff', flat: '#ffffff', high: '#ffd54f' };
 const PARAMS = new URLSearchParams(location.search);
@@ -31,6 +33,8 @@ const $ = (sel) => document.querySelector(sel);
 const number = (n) => Number(n).toLocaleString('ms-MY');
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/** A bot's face: the first two letters of their name, without Cikgu / Pak Cik / Sang. */
+const faceLetters = (bot) => bot.name.replace(/^(Cikgu|Pak Cik|Sang) /, '').slice(0, 2);
 
 function storeGet(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
 function storeSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* unavailable */ } }
@@ -63,6 +67,78 @@ const stats = () => ({ played: 0, won: 0, best: 0, longest: 0, ...storeGet(K.sta
 /** beaten: bot ids beaten at least once; raja: crowned (beat Sang Raja). */
 const progress = () => ({ beaten: [], ...storeGet(K.progress, {}) });
 const isBeaten = (id) => progress().beaten.includes(id);
+
+// ---------- Cabaran Harian ----------
+// The same opponent for everyone that day (one of the middle five: not the beginner, not the
+// champion), one set, one try. The ladder doesn't gate it, and a win there unlocks nothing: the
+// ladder is Main Bebas.
+
+const DAILY_BOTS = ['rosnah', 'danial', 'kassim', 'meiling', 'arjun'];
+const dailyBot = (date) => botById(DAILY_BOTS[hashString(`raja-ping-pong:${date}`) % DAILY_BOTS.length]);
+const dailyFirstServer = (date) => (hashString(`raja-ping-pong:serve:${date}`) % 2 ? PLAYER : BOT);
+const todaysDaily = () => { const d = storeGet(K.daily, null); return d?.date === todayKL() ? d : null; };
+
+/** Tells Arked Warga what was played (arked.game.raja-ping-pong): when, and today's Cabaran Harian. */
+function recordProgress(daily) {
+  const prev = readShared(gameKey(GAME_ID));
+  const keep = prev?.daily?.date === todayKL() ? prev.daily : null;
+  writeShared(gameKey(GAME_ID), { ...prev, lastPlayedAt: Date.now(), daily: daily === undefined ? keep : daily });
+}
+
+function renderDaily() {
+  const date = todayKL();
+  $('#daily-date').textContent = new Intl.DateTimeFormat('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
+  const d = todaysDaily();
+  const bot = dailyBot(date);
+  if (d?.status === 'done') {
+    const r = d.result;
+    $('#daily-status').textContent = r.win
+      ? `Selesai: anda menewaskan ${r.bot.name}, ${number(r.points)} markah. Cabaran baharu esok!`
+      : `Selesai: ${r.bot.name} menang hari ini. Cabaran baharu esok!`;
+    $('#btn-daily').textContent = 'Keputusan';
+  } else {
+    $('#daily-status').textContent = `Lawan hari ini: ${bot.name} (${bot.style}). Satu set, satu cubaan sehari.`;
+    $('#btn-daily').textContent = 'Main';
+  }
+}
+
+function startDaily() {
+  const d = todaysDaily();
+  if (d?.status === 'done') {
+    lastResult = { ...d.result, submit: { status: 'saved' } };
+    return go('tamat', { replace: true });
+  }
+  startGame(true);
+}
+
+/**
+ * A match cut off (the app closed, the page reloaded) counts as lost, as leaving does: the stats
+ * take the loss, and the round is sent (for Cabaran Harian, with the daily mark: today's try is
+ * used).
+ */
+function settleCutOff() {
+  const live = storeGet(K.live, null);
+  if (!live) return;
+  storeSet(K.live, null);
+  const bot = botById(live.bot);
+  if (!bot) return;
+  const t = stats();
+  t.played++;
+  storeSet(K.stats, t);
+  const r = {
+    win: false, forfeit: true, points: 0, daily: live.daily, date: live.date, bot, bestOf: 1,
+    seconds: Math.min(86400, Math.max(1, Math.round(((live.seenAt ?? live.startedAt) - live.startedAt) / 1000))),
+    log: [], score: [0, 0], games: [0, 0], stats: { longest: 0, winners: 0, perfect: 0, smashes: 0 }, unlocks: [], next: null,
+    submit: { status: 'pending' }, test: false,
+  };
+  if (live.daily) {
+    storeSet(K.daily, { date: live.date, status: 'done', result: r });
+    if (live.date === todayKL()) recordProgress({ date: live.date, status: 'done', won: false, score: 0 });
+  }
+  submitResult(r);
+  toast(live.daily ? 'Cabaran Harian yang terhenti tadi dikira kalah.' : 'Perlawanan yang terhenti tadi dikira kalah.');
+}
+
 function isUnlocked(id) {
   const i = botIndex(id);
   return i === 0 || isBeaten(BOTS[i - 1].id);
@@ -103,13 +179,13 @@ function go(name, { replace = false } = {}) {
 
 function route() {
   const name = location.hash.replace(/^#\/?/, '');
-  if (name === 'main') {
+  if (name === 'main' || name === 'harian') {
     if (session) return show('game');
-    return withProfile(startGame);
+    return withProfile(name === 'harian' ? startDaily : () => startGame(false));
   }
   // The phone's Back during a match under way: stay and ask first.
   if (mustAsk()) {
-    history.pushState({ up: true }, '', '#/main');
+    history.pushState({ up: true }, '', session.daily ? '#/harian' : '#/main');
     return askLeave();
   }
   leaveMatch();
@@ -187,6 +263,7 @@ function saveSetting(key, value) {
 function renderHome() {
   show('home');
   renderSettings();
+  renderDaily();
   const t = stats();
   $('#st-best').textContent = number(t.best);
   $('#st-won').textContent = number(t.won);
@@ -205,7 +282,7 @@ function openBats() {
     b.type = 'button';
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(bat.id === s.bat));
-    b.disabled = !ok;
+    if (!ok) b.setAttribute('aria-disabled', 'true');
     const pic = h('span', 'rp-bat-icon');
     batIcon(pic, bat);
     pic.setAttribute('aria-hidden', 'true');
@@ -223,6 +300,7 @@ function openBats() {
     });
     b.append(bars);
     b.addEventListener('click', () => {
+      if (!ok) { toast(`Tewaskan ${from} untuk membuka bet ${bat.name}.`); appsWargaHaptic('notification', 'warning'); return; }
       saveSetting('bat', bat.id);
       for (const o of list.children) o.setAttribute('aria-checked', String(o === b));
     });
@@ -253,10 +331,12 @@ async function loadScene() {
 
 // ---------- the match ----------
 
-async function startGame() {
+async function startGame(daily = false) {
   unlockSound();
   const s0 = settings();
-  const bot = botById(s0.bot);
+  const date = todayKL();
+  const bot = daily ? dailyBot(date) : botById(s0.bot);
+  const bestOf = daily ? 1 : s0.bestOf;
   show('game');
   setStatus('Memuatkan dewan…');
   $('#rp-intro').hidden = true;
@@ -268,16 +348,16 @@ async function startGame() {
     toast('Peranti ini tidak dapat memaparkan permainan 3D.');
     return go('', { replace: true });
   }
-  if (session || document.body.dataset.screen !== 'game' || location.hash !== '#/main') return;
-  const firstServer = crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? PLAYER : BOT;
+  if (session || document.body.dataset.screen !== 'game' || location.hash !== (daily ? '#/harian' : '#/main')) return;
+  const firstServer = daily ? dailyFirstServer(date) : crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? PLAYER : BOT;
   const auto = AUTO ? botById('arjun') : null;
-  const engine = createEngine({ bot, bat: batById(s0.bat), bestOf: s0.bestOf, firstServer, autopilot: auto });
+  const engine = createEngine({ bot, bat: batById(s0.bat), bestOf, firstServer, autopilot: auto });
   session = {
-    bot, engine, bestOf: s0.bestOf, bat: s0.bat, ring: s0.ring, auto: Boolean(auto), test: DEBUG, startedAt: Date.now(), phase: 'intro', paused: false, leaving: false,
+    daily, date: daily ? date : null, bot, engine, bestOf, bat: s0.bat, ring: s0.ring, auto: Boolean(auto), test: DEBUG, startedAt: Date.now(), phase: 'intro', paused: false, leaving: false,
     wall: 0, hitAt: [-9, -9], hitStroke: ['blok', 'blok'], shots: 0, longest: 0, pointer: null, lastServe: null,
   };
   if (DEBUG) window.__pp = { get session() { return session; }, engine };
-  writeShared(gameKey(GAME_ID), { ...readShared(gameKey(GAME_ID)), lastPlayedAt: Date.now() });
+  if (!daily) recordProgress();
   scene.setBot(bot.look);
   scene.setBatDef(batById(s0.bat));
   scene.setMood(0);
@@ -292,12 +372,12 @@ async function startGame() {
   const av = $('#intro-av');
   av.style.setProperty('--shirt', bot.look.shirt);
   if (bot.id === 'raja') av.replaceChildren(icon('crown'));
-  else av.textContent = bot.name.replace(/^(Cikgu|Pak Cik|Sang) /, '')[0];
+  else av.textContent = faceLetters(bot);
   $('#intro-name').textContent = bot.name;
   $('#intro-style').textContent = bot.style;
   $('#intro-blurb').textContent = bot.blurb;
   $('#intro-tip').textContent = bot.tip;
-  $('#intro-first').textContent = `${s0.bestOf === 3 ? 'Terbaik 3 set' : 'Satu set hingga 11 mata'}. ${firstServer === PLAYER ? 'Anda servis dahulu.' : `${bot.name} servis dahulu.`}`;
+  $('#intro-first').textContent = `${daily ? 'Cabaran Harian: satu set, satu cubaan' : bestOf === 3 ? 'Terbaik 3 set' : 'Satu set hingga 11 mata'}. ${firstServer === PLAYER ? 'Anda servis dahulu.' : `${bot.name} servis dahulu.`}`;
   setStatus('');
   if (auto) return beginPlay();
   $('#rp-intro').hidden = false;
@@ -311,11 +391,19 @@ function beginPlay() {
   $('#rp-intro').hidden = true;
   s.phase = 'play';
   s.startedAt = Date.now();
+  if (!s.test) {
+    storeSet(K.live, { daily: s.daily, date: s.date, bot: s.bot.id, startedAt: s.startedAt, seenAt: s.startedAt });
+    if (s.daily) {
+      storeSet(K.daily, { date: s.date, status: 'playing' });
+      recordProgress({ date: s.date, status: 'playing' });
+    }
+  }
   announceServe(s.engine.state.match.server);
 }
 
 /** Whether leaving now ends a match under way (it then counts as a loss). */
-const mustAsk = () => Boolean(session && session.phase === 'play' && !session.leaving && session.engine.state.match.totals.some((n) => n > 0));
+const underWay = (s) => s.phase === 'play' && (s.daily || s.engine.state.match.totals.some((n) => n > 0));
+const mustAsk = () => Boolean(session && !session.leaving && underWay(session));
 
 function askLeave() {
   pause();
@@ -334,7 +422,7 @@ function confirmLeave() {
 function leaveMatch() {
   const s = session;
   if (!s) return;
-  if (s.phase === 'play' && s.engine.state.match.totals.some((n) => n > 0)) finish({ forfeit: true, navigate: false });
+  if (underWay(s)) finish({ forfeit: true, navigate: false });
   endSession();
 }
 
@@ -348,6 +436,9 @@ function endSession() {
 
 // ---------- pause ----------
 
+const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
+const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
 function pause() {
   const s = session;
   if (!s || s.phase !== 'play' || s.paused) return;
@@ -355,6 +446,7 @@ function pause() {
   s.pointer = null;
   $('#rp-pause').hidden = false;
   $('#btn-pause').setAttribute('aria-label', 'Sambung');
+  $('#btn-pause').innerHTML = PLAY_SVG;
 }
 
 function resume() {
@@ -364,6 +456,7 @@ function resume() {
   s.paused = false;
   $('#rp-pause').hidden = true;
   $('#btn-pause').setAttribute('aria-label', 'Jeda');
+  $('#btn-pause').innerHTML = PAUSE_SVG;
 }
 
 const dialogOpen = () => Boolean(document.querySelector('dialog[open]'));
@@ -594,7 +687,7 @@ function handle(events) {
         break;
       case 'whiff':
         if (ev.who === PLAYER) label('Terlepas!', { at: { x: $('#rp-stage').clientWidth / 2, y: $('#rp-stage').clientHeight * 0.7 }, colour: '#fca5a5' });
-        else label('Tak sempat!', { p: { x: s.engine.state.pos[BOT], y: 1.9, z: -(TABLE.L + 0.6) }, size: 'small', colour: '#ffd54f' });
+        else label('Tidak sempat!', { p: { x: s.engine.state.pos[BOT], y: 1.9, z: -(TABLE.L + 0.6) }, size: 'small', colour: '#ffd54f' });
         break;
       case 'point':
         onPoint(s, ev);
@@ -671,7 +764,7 @@ function play(input) {
 
 function onPointerDown(e) {
   const s = session;
-  if (!s || s.phase !== 'play' || s.paused || e.button > 0) return;
+  if (!s || s.phase !== 'play' || s.paused || e.button > 0 || e.isPrimary === false || s.pointer) return;
   s.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), fired: false };
   try { e.target.setPointerCapture(e.pointerId); } catch { /* gone */ }
   e.preventDefault();
@@ -733,8 +826,10 @@ function finish({ forfeit = false, navigate = true } = {}) {
   // What this win opens up.
   const unlocks = [];
   const p = progress();
-  // A test match (any ?debug, or sped up) changes nothing: no unlocks, stats or board.
-  if (win && !s.test && !p.beaten.includes(s.bot.id)) {
+  storeSet(K.live, null);
+  // A test match (any ?debug, or sped up) changes nothing: no unlocks, stats or board. Nor does
+  // Cabaran Harian open the ladder.
+  if (win && !s.test && !s.daily && !p.beaten.includes(s.bot.id)) {
     p.beaten.push(s.bot.id);
     const next = BOTS[botIndex(s.bot.id) + 1];
     const bat = BATS.find((b) => b.unlock === s.bot.id);
@@ -746,7 +841,8 @@ function finish({ forfeit = false, navigate = true } = {}) {
   lastResult = {
     win, forfeit, points, seconds, bot: s.bot, log: m.log.slice(), score: m.points.slice(), games: m.games.slice(), bestOf: m.bestOf,
     stats: { longest, winners: es.winners + es.aces, perfect: es.swings ? Math.round((100 * es.perfect) / es.swings) : 0, smashes: es.smashes },
-    unlocks, next: win && !s.test ? BOTS[botIndex(s.bot.id) + 1] ?? null : null, submit: { status: s.test ? 'test' : 'pending' }, test: s.test,
+    daily: s.daily, date: s.date,
+    unlocks, next: win && !s.test && !s.daily ? BOTS[botIndex(s.bot.id) + 1] ?? null : null, submit: { status: s.test ? 'test' : 'pending' }, test: s.test,
   };
   if (!s.test) {
     const t = stats();
@@ -761,6 +857,10 @@ function finish({ forfeit = false, navigate = true } = {}) {
     if (win) playSound('cheer', 1.5);
     appsWargaHaptic('notification', win ? 'success' : 'warning');
     scene?.setMood(win ? -1 : 1);
+  }
+  if (s.daily && !s.test) {
+    storeSet(K.daily, { date: s.date, status: 'done', result: lastResult });
+    recordProgress({ date: s.date, status: 'done', won: win, score: points });
   }
   if (!s.test) submitResult(lastResult);
   if (!navigate) return;
@@ -778,7 +878,8 @@ function renderResult() {
   $('#res-title').textContent = r.forfeit ? 'Perlawanan Ditinggalkan' : r.win ? (r.bot.id === 'raja' ? 'Raja Ping Pong!' : 'Anda Menang!') : `${r.bot.name} Menang`;
   const sets = r.log.map(([a, b]) => `${a}–${b}`).join(', ');
   $('#res-detail').textContent = r.forfeit ? 'Dikira sebagai kalah.' : r.bestOf > 1 ? `Set ${r.games[PLAYER]}–${r.games[BOT]} (${sets})` : `Anda ${sets.replace('–', ' – ')} ${r.bot.name}`;
-  $('#res-opp').textContent = `Lawan: ${r.bot.name} · ${r.bot.style}`;
+  $('#res-opp').textContent = `${r.daily ? `Cabaran Harian ${r.date} · ` : ''}Lawan: ${r.bot.name} · ${r.bot.style}`;
+  $('#res-again').textContent = r.daily ? 'Main Bebas' : 'Main Lagi';
   $('#res-score').textContent = number(r.points);
   $('#res-time').textContent = `Masa ${lb.formatDuration(r.seconds)}`;
   const dl = $('#res-stats');
@@ -814,11 +915,13 @@ function renderSubmit() {
   box.className = 'res-submit';
   const st = r.submit.status;
   box.textContent = st === 'test' ? 'Mod ujian: markah tidak dihantar.'
+    : st === 'saved' ? 'Cabaran Harian hari ini sudah dimainkan.'
+    : st === 'dup' ? 'Cabaran Harian hari ini sudah direkodkan.'
     : st === 'offline' ? 'Papan markah belum dikonfigurasi. Markah disimpan dalam peranti ini sahaja.'
     : st === 'sending' || st === 'pending' ? 'Menghantar markah…'
       : st === 'done' ? (r.points ? 'Markah direkodkan.' : 'Perlawanan direkodkan. Menang untuk dapat markah!')
         : `Gagal menghantar: ${r.submit.message}`;
-  if (st === 'done') box.classList.add('ok');
+  if (st === 'done' || st === 'dup' || st === 'saved') box.classList.add('ok');
   if (st === 'error') {
     box.classList.add('err');
     const retry = h('button', 'btn btn-link', 'Cuba semula');
@@ -836,10 +939,13 @@ async function submitResult(r) {
   r.submit = { status: 'sending' };
   renderSubmit();
   try {
-    await lb.recordRound({ game: GAME_ID, profile, points: r.points, seconds: r.seconds, date: todayKL() });
+    // Cabaran Harian goes with the daily mark and its own day, so the database takes only one a
+    // player a day (game contract: arked_record's p_daily).
+    await lb.recordRound({ game: GAME_ID, profile, points: r.points, seconds: r.seconds, daily: Boolean(r.daily), date: (r.daily && r.date) || todayKL() });
     r.submit = { status: 'done' };
   } catch (err) {
-    r.submit = { status: 'error', message: err.code === '54000' ? 'Terlalu cepat. Tunggu sebentar.' : err.message };
+    r.submit = err.code === '23505' ? { status: 'dup' }
+      : { status: 'error', message: err.code === '54000' ? 'Terlalu cepat. Tunggu sebentar.' : err.message };
   } finally {
     r.sending = false;
     if (lastResult === r) renderSubmit();
@@ -885,6 +991,7 @@ function init() {
   $('#bats-close').addEventListener('click', () => $('#dlg-bats').close());
 
   $('#btn-play').addEventListener('click', () => go('main'));
+  $('#btn-daily').addEventListener('click', () => go('harian'));
   $('#btn-board').addEventListener('click', () => go('papan'));
   $('#btn-quit').addEventListener('click', () => (mustAsk() ? askLeave() : go('')));
   $('#btn-start').addEventListener('click', beginPlay);
@@ -912,6 +1019,10 @@ function init() {
 
   // Away from the game (another app, another tab, AppsWarga in the background): pause.
   document.addEventListener('visibilitychange', () => document.hidden && pause());
+  // How long a match ran, in case it is cut off (settleCutOff sends that time).
+  const seen = () => { const live = storeGet(K.live, null); if (live && session && !session.test) storeSet(K.live, { ...live, seenAt: Date.now() }); };
+  document.addEventListener('visibilitychange', seen);
+  window.addEventListener('pagehide', seen);
   window.addEventListener('appswargaDeactivated', pause);
   window.addEventListener('blur', () => { if (!DEBUG) pause(); });
   window.addEventListener('hashchange', route);
@@ -919,6 +1030,7 @@ function init() {
     storeSet(K.seenHelp, true);
     help();
   }
+  settleCutOff();
   route();
   requestAnimationFrame(() => notifyAppReady());
   setTimeout(() => loadModules().catch(() => {}), 800);

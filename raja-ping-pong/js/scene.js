@@ -64,7 +64,7 @@ function floorTexture() {
 }
 
 /** A surround panel: navy with the game's name (and Arked Warga's) along it. */
-function surroundTexture(text) {
+function surroundTexture(text, at = 0.5) {
   const [c, g] = canvas(1024, 128);
   const grad = g.createLinearGradient(0, 0, 0, 128);
   grad.addColorStop(0, '#1b2a5c');
@@ -77,7 +77,7 @@ function surroundTexture(text) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = '#ffffff';
-  g.fillText(text, 512, 70);
+  g.fillText(text, 1024 * at, 70);
   return texture(c);
 }
 
@@ -213,15 +213,18 @@ function makeHall() {
   group.add(outer);
   // Surrounds round the court (not behind the camera).
   const panelMat = [surroundTexture('RAJA PING PONG'), surroundTexture('ARKED WARGA')].map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.6 }));
+  // The two far panels behind the table: each name pushed to its outer end, so the bot (who
+  // works the middle) hides less of it.
+  const farMat = [surroundTexture('ARKED WARGA', 0.36), surroundTexture('RAJA PING PONG', 0.64)].map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.6 }));
   const backMat = new THREE.MeshStandardMaterial({ color: 0x0d1430, roughness: 0.7 });
-  const panel = (x, z, rotY, k) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.72, 0.04), [backMat, backMat, backMat, backMat, panelMat[k % 2], backMat]);
+  const panel = (x, z, rotY, k, mat = panelMat[k % 2]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.72, 0.04), [backMat, backMat, backMat, backMat, mat, backMat]);
     m.position.set(x, 0.36, z);
     m.rotation.y = rotY;
     m.castShadow = true;
     group.add(m);
   };
-  for (let i = 0; i < 4; i++) panel(-3.3 + i * 2.2, -7, 0, i);
+  for (let i = 0; i < 4; i++) panel(-3.3 + i * 2.2, -7, 0, i, i === 1 ? farMat[0] : i === 2 ? farMat[1] : undefined);
   for (let i = 0; i < 4; i++) { panel(-4.5, -5.9 + i * 2.2, Math.PI / 2, i + 1); panel(4.5, -5.9 + i * 2.2, -Math.PI / 2, i); }
   // The far wall, side walls and lights overhead.
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), new THREE.MeshBasicMaterial({ map: wallTexture() }));
@@ -245,8 +248,11 @@ function makeHall() {
 
 // ---------- bats and the bot ----------
 
-/** A bat: a wooden blade, red rubber on one face and black on the other, and a flared handle. */
-function makeBat(def) {
+/**
+ * A bat: a wooden blade, red rubber on one face and black on the other, and a flared handle.
+ * `redBack`: the red face on the back (towards the camera, for the player's bat).
+ */
+function makeBat(def, redBack = false) {
   const group = new THREE.Group();
   const shape = new THREE.Shape();
   shape.absellipse(0, 0, 0.076, 0.08, 0, Math.PI * 2, false, 0);
@@ -255,9 +261,10 @@ function makeBat(def) {
   blade.position.z = -0.003;
   group.add(blade);
   const face = new THREE.ShapeGeometry(shape, 28);
-  const red = new THREE.Mesh(face, new THREE.MeshStandardMaterial({ color: 0xc62828, roughness: 0.55 }));
+  const [front, back] = redBack ? [0x151515, 0xc62828] : [0xc62828, 0x151515];
+  const red = new THREE.Mesh(face, new THREE.MeshStandardMaterial({ color: front, roughness: 0.55 }));
   red.position.z = 0.0045;
-  const black = new THREE.Mesh(face, new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.55, side: THREE.BackSide }));
+  const black = new THREE.Mesh(face, new THREE.MeshStandardMaterial({ color: back, roughness: 0.55, side: THREE.BackSide }));
   black.position.z = -0.0045;
   group.add(red, black);
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.1, 10), new THREE.MeshStandardMaterial({ color: def.handle, roughness: 0.5 }));
@@ -518,7 +525,7 @@ export function createScene(stage, opts) {
   scene.add(spot);
 
   // Bats and the bot.
-  const bats = [makeBat({ blade: '#c99a5d', handle: '#8d5b2c' }), makeBat({ blade: '#c99a5d', handle: '#3e2723' })];
+  const bats = [makeBat({ blade: '#c99a5d', handle: '#8d5b2c' }, true), makeBat({ blade: '#c99a5d', handle: '#3e2723' })];
   scene.add(...bats);
   const bot = makeBot();
   bot.position.set(0, 0, -(TABLE.L + 0.75));

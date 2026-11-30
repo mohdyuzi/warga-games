@@ -75,19 +75,29 @@
         <div><dt>Rali terpanjang</dt><dd id="st-rally">0</dd></div>
       </dl>
 
+      <!-- Cabaran Harian: the same opponent for everyone today, one set, one try. -->
+      <article class="rp-daily">
+        <div class="rp-daily-top">
+          <span class="tag tag-gold">Cabaran Harian</span>
+          <span class="rp-daily-date" id="daily-date"></span>
+        </div>
+        <p class="rp-daily-text" id="daily-status">Lawan sama untuk semua pemain. Satu cubaan sehari.</p>
+        <button type="button" class="btn btn-gold" id="btn-daily">Main</button>
+      </article>
+
       <!-- The ladder: each bot unlocks once the one before is beaten (js/main.js sets the locks). -->
       <section class="rp-ladder-card" aria-labelledby="ladder-title">
         <div class="rp-ladder-head">
-          <h2 id="ladder-title">Pilih Lawan</h2>
+          <h2 id="ladder-title">Main Bebas: Pilih Lawan</h2>
           <small id="ladder-progress">0 / 7 ditewaskan</small>
         </div>
         <div class="rp-ladder" id="rp-ladder" role="radiogroup" aria-labelledby="ladder-title">
-          <button type="button" role="radio" data-bot="amin" aria-checked="true"><span class="rp-av" style="--shirt:#43a047">A</span><small>1</small></button>
-          <button type="button" role="radio" data-bot="rosnah" aria-checked="false"><span class="rp-av" style="--shirt:#1e88e5">R</span><small>2</small></button>
-          <button type="button" role="radio" data-bot="danial" aria-checked="false"><span class="rp-av" style="--shirt:#e53935">D</span><small>3</small></button>
-          <button type="button" role="radio" data-bot="kassim" aria-checked="false"><span class="rp-av" style="--shirt:#fbc02d">K</span><small>4</small></button>
-          <button type="button" role="radio" data-bot="meiling" aria-checked="false"><span class="rp-av" style="--shirt:#8e24aa">M</span><small>5</small></button>
-          <button type="button" role="radio" data-bot="arjun" aria-checked="false"><span class="rp-av" style="--shirt:#00897b">A</span><small>6</small></button>
+          <button type="button" role="radio" data-bot="amin" aria-checked="true"><span class="rp-av" style="--shirt:#43a047">Am</span><small>1</small></button>
+          <button type="button" role="radio" data-bot="rosnah" aria-checked="false"><span class="rp-av" style="--shirt:#1e88e5">Ro</span><small>2</small></button>
+          <button type="button" role="radio" data-bot="danial" aria-checked="false"><span class="rp-av" style="--shirt:#e53935">Da</span><small>3</small></button>
+          <button type="button" role="radio" data-bot="kassim" aria-checked="false"><span class="rp-av" style="--shirt:#fbc02d">Ka</span><small>4</small></button>
+          <button type="button" role="radio" data-bot="meiling" aria-checked="false"><span class="rp-av" style="--shirt:#8e24aa">Me</span><small>5</small></button>
+          <button type="button" role="radio" data-bot="arjun" aria-checked="false"><span class="rp-av" style="--shirt:#00897b">Ar</span><small>6</small></button>
           <button type="button" role="radio" data-bot="raja" aria-checked="false"><span class="rp-av" style="--shirt:#212121" data-icon="crown"></span><small>7</small></button>
         </div>
         <div class="rp-opp" id="rp-opp">

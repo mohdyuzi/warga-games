@@ -746,6 +746,13 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   trade-offs of speed, spin and control (Getah Lekit, Benteng, Karbon Kilat, Getah Bintil, Kayu
   Hinoki), with Seimbang Emas and Pedang Raja as prizes for the last two. Bats never change the
   points a match earns. Progress, bat and settings stay on this device (`raja-ping-pong.*`).
+- **Cabaran Harian**: the same opponent for everyone that day (one of the middle five, picked
+  from the date, with a seeded first serve), one set, one try. The try is used at **Mula**, so
+  backing out of the opponent's card costs nothing; leaving after that, or the app closing,
+  counts as a loss. Sent with the daily mark (`p_daily`, a `23505` reply counts as sent). It
+  neither needs nor opens the ladder.
+- A match cut off (the app closed, a reload) counts as lost when the game next opens
+  (`raja-ping-pong.live`), as leaving does.
 - **Strokes by swipe**: your bat moves to the ball by itself; you swipe as a ring closes on the
   ball where you'll take it. Up: **Topspin**; up quickly: **Loop**; up quickly at a high ball:
   **Smash**; down: **Tolak** (push); down long or quickly: **Potong** (chop); a tap or a sideways
